@@ -14,6 +14,11 @@ export const PageSchema = z.object({
 });
 
 /**
+ * @brief A `review` has a visible write-up; a `rating` is published with ratings only.
+ */
+export const ReviewKindSchema = z.enum(['review', 'rating']);
+
+/**
  * @brief The base schema for all review types
  */
 export const ReviewMetadataSchema = PageSchema.extend({
@@ -29,6 +34,12 @@ export const ReviewMetadataSchema = PageSchema.extend({
 	genres: z.array(z.string()).optional().default([]),
 	people: z.array(z.string()).optional().default([]),
 	release_year: z.number().int().optional(),
+	// Authoring override: hides an in-progress write-up on a published review
+	// in builds that exclude drafts. See `resolveReviewKind` in `modules/content.ts`.
+	draft: z.boolean().optional(),
+	// Derived at build time by `resolveReviewKind`; never set in frontmatter.
+	kind: ReviewKindSchema.default('rating'),
+	is_draft: z.boolean().default(false),
 });
 
 /**
@@ -136,6 +147,13 @@ export const LocationSchema = z.object({
  * Base interface for all review types
  */
 export type BaseReview = z.infer<typeof ReviewMetadataSchema>;
+
+export type ReviewKind = z.infer<typeof ReviewKindSchema>;
+
+/**
+ * Grid tab selection: one review kind, or both.
+ */
+export type ReviewTypeFilter = ReviewKind | 'all';
 
 export type CareerPosition = z.infer<typeof CareerPositionSchema>;
 

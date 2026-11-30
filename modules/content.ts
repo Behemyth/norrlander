@@ -9,6 +9,7 @@ import { $fetch } from 'ofetch';
 
 import type { PhotographyImage } from '../shared/types/content';
 import type { TMDBMovie, TMDBShow, TMDBSeason, TMDBCredits } from '../shared/types/tmdb';
+import { draftsExcluded, isDraftFile } from '../shared/utils/drafts';
 
 const KEPT_CREW_JOBS = ['Director', 'Screenplay', 'Writer', 'Story'];
 
@@ -141,6 +142,45 @@ export async function resolvePhotographyImages(images: PhotographyImage[], publi
 	}));
 }
 
+/**
+ * True when a parsed (minimark) body has any non-whitespace content.
+ */
+export function hasBodyContent(body: unknown): boolean {
+	if (!isRecord(body)) return false;
+	const nodes = Array.isArray(body.value) ? body.value : Array.isArray(body.children) ? body.children : [];
+	return nodes.some(node => typeof node === 'string' ? node.trim().length > 0 : Boolean(node));
+}
+
+/**
+ * Derive the review kind/draft state from the file and its body.
+ *
+ * - `_`-prefixed files are drafts; they only reach here when drafts are included.
+ * - `draft: true` on a published file marks an in-progress write-up. When drafts
+ *   are excluded its body and generated description are stripped, so it ships as
+ *   a rating; when included it renders as a draft review for previewing.
+ * - Ratings are kept out of search engines (`robots: false`, no sitemap entry).
+ */
+export function resolveReviewKind(content: Record<string, unknown>, options: { filePath: string; excludeDrafts: boolean }) {
+	const hasWriteupDraft = content.draft === true;
+
+	if (hasWriteupDraft && options.excludeDrafts) {
+		content.body = { type: 'minimark', value: [], toc: isRecord(content.body) ? content.body.toc : undefined };
+		content.description = '';
+	}
+
+	content.kind = hasBodyContent(content.body) ? 'review' : 'rating';
+	content.is_draft = !options.excludeDrafts && (isDraftFile(options.filePath) || hasWriteupDraft);
+
+	if (content.kind === 'rating') {
+		content.robots = false;
+		// The sitemap module's own hook may run before this one, so drop the
+		// entry directly rather than relying on it to react to `robots`.
+		content.sitemap = null;
+	}
+
+	return content;
+}
+
 export default defineNuxtModule({
 	setup(resolvedOptions, nuxt) {
 		nuxt.hook('content:file:afterParse' as any, async (ctx: FileAfterParseHook) => {
@@ -148,6 +188,11 @@ export default defineNuxtModule({
 			const images = ctx.content.images as PhotographyImage[] | undefined;
 			if (!images) return;
 			ctx.content.images = await resolvePhotographyImages(images, resolve(nuxt.options.rootDir, nuxt.options.dir.public));
+		});
+
+		nuxt.hook('content:file:afterParse' as any, (ctx: FileAfterParseHook) => {
+			if (ctx.collection.name !== 'movie' && ctx.collection.name !== 'show') return;
+			resolveReviewKind(ctx.content, { filePath: ctx.file.path, excludeDrafts: draftsExcluded() });
 		});
 
 		// Skip TMDB fetching in test environment

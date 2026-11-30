@@ -93,7 +93,7 @@ const [
 	useLatestBlog(1),
 	useLatestPhotography(1),
 	useLatestProjects(1),
-	useLatestReviews(1),
+	useLatestReviews(1, { kind: 'review' }),
 	useIndexStats(),
 ]);
 

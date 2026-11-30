@@ -7,7 +7,7 @@
 			:content="page"
 			:feed="feed"
 		/>
-		<UPageBody>
+		<UPageBody v-if="page.kind !== 'rating'">
 			<ContentRenderer :value="page" />
 		</UPageBody>
 		<ReviewFooter :content="page" />
@@ -42,5 +42,7 @@ const capitalizedCategory = category.charAt(0).toUpperCase() + category.slice(1)
 
 const { page } = await useContentPage(category);
 useSeoMeta({ title: page.value?.title, description: page.value?.description });
+// Ratings have no write-up, so keep them out of search indexes.
+if (page.value?.kind === 'rating') useRobotsRule(false);
 const { feed } = useContentFeed();
 </script>

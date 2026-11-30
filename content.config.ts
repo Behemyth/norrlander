@@ -16,15 +16,11 @@ import {
 	CommunitySchema,
 	LocationSchema,
 } from './shared/types/content';
+import { DRAFT_GLOB, draftsExcluded } from './shared/utils/drafts';
 
 const SeoFields = { robots: defineRobotsSchema(), sitemap: defineSitemapSchema() };
 
-// Drafts are visible in dev for previewing, but excluded
-// from production builds. Override with `NUXT_INCLUDE_DRAFTS=true` to include drafts in a prod build.
-const excludeDrafts = process.env.NUXT_INCLUDE_DRAFTS === 'true'
-	? false
-	: process.env.NODE_ENV === 'production';
-const draftExclude: string[] = excludeDrafts ? ['**/_*.md'] : [];
+const draftExclude: string[] = draftsExcluded() ? [DRAFT_GLOB] : [];
 
 // Collection definitions
 

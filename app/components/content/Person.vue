@@ -20,8 +20,9 @@ const reviewCategory = computed(() => {
 	return route.path.startsWith('/review/show') ? 'show' : 'movie';
 });
 
+// `type=all` so the link never lands on a tab that hides the person's ratings.
 const personLink = computed(() => ({
 	path: `/review/${reviewCategory.value}`,
-	query: { person: personFilterValue(props.name) },
+	query: { type: 'all', person: personFilterValue(props.name) },
 }));
 </script>

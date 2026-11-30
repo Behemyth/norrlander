@@ -14,6 +14,22 @@
 							:value="Number(content.rating)"
 							:size="24"
 						/>
+						<UBadge
+							v-if="content.is_draft"
+							color="secondary"
+							variant="solid"
+							size="sm"
+						>
+							{{ $t('review.draft') }}
+						</UBadge>
+						<UBadge
+							v-if="content.kind === 'rating'"
+							color="neutral"
+							variant="subtle"
+							size="sm"
+						>
+							{{ $t('review.ratingOnly') }}
+						</UBadge>
 						<span
 							v-if="releaseYear"
 							class="text-lg text-muted"

@@ -112,7 +112,17 @@
         "notFound": "Recensionen hittades inte",
         "notFoundDescription": "Recensionen du letar efter finns inte eller har tagits bort.",
         "backToReviews": "Tillbaka till recensioner",
-        "fullSeries": "Hela serien"
+        "fullSeries": "Hela serien",
+        "publishedRating": "1 betyg | {n} betyg",
+        "draft": "Utkast",
+        "ratingOnly": "Endast betyg",
+        "noWrittenReviews": "Inga skrivna recensioner ännu.",
+        "browseRatings": "Bläddra bland betyg",
+        "tabs": {
+            "review": "Recensioner",
+            "rating": "Betyg",
+            "all": "Alla"
+        }
     },
     "contentSection": {
         "blogTitle": "Alla blogginlägg",

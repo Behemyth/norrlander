@@ -112,7 +112,17 @@
 		"notFound": "Rezension nicht gefunden",
 		"notFoundDescription": "Die Rezension, die du suchst, existiert nicht oder wurde entfernt.",
 		"backToReviews": "Zurück zu den Rezensionen",
-		"fullSeries": "Gesamte Serie"
+		"fullSeries": "Gesamte Serie",
+		"publishedRating": "1 Bewertung | {n} Bewertungen",
+		"draft": "Entwurf",
+		"ratingOnly": "Nur Bewertung",
+		"noWrittenReviews": "Noch keine geschriebenen Rezensionen.",
+		"browseRatings": "Bewertungen ansehen",
+		"tabs": {
+			"review": "Rezensionen",
+			"rating": "Bewertungen",
+			"all": "Alle"
+		}
 	},
 	"contentSection": {
 		"blogTitle": "Alle Blogbeiträge",

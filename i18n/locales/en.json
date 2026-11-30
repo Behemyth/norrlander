@@ -112,7 +112,17 @@
 		"notFound": "Review not found",
 		"notFoundDescription": "The review you're looking for doesn't exist or has been removed.",
 		"backToReviews": "Back to reviews",
-		"fullSeries": "Full Series"
+		"fullSeries": "Full Series",
+		"publishedRating": "1 Rating | {n} Ratings",
+		"draft": "Draft",
+		"ratingOnly": "Rating only",
+		"noWrittenReviews": "No written reviews yet.",
+		"browseRatings": "Browse ratings",
+		"tabs": {
+			"review": "Reviews",
+			"rating": "Ratings",
+			"all": "All"
+		}
 	},
 	"contentSection": {
 		"blogTitle": "All Blog Posts",

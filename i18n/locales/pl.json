@@ -112,7 +112,17 @@
 		"notFound": "Nie znaleziono recenzji",
 		"notFoundDescription": "Recenzja, której szukasz, nie istnieje lub została usunięta.",
 		"backToReviews": "Wróć do recenzji",
-		"fullSeries": "Cały serial"
+		"fullSeries": "Cały serial",
+		"publishedRating": "1 ocena | {n} ocen",
+		"draft": "Szkic",
+		"ratingOnly": "Tylko ocena",
+		"noWrittenReviews": "Brak napisanych recenzji.",
+		"browseRatings": "Przeglądaj oceny",
+		"tabs": {
+			"review": "Recenzje",
+			"rating": "Oceny",
+			"all": "Wszystkie"
+		}
 	},
 	"contentSection": {
 		"blogTitle": "Wszystkie wpisy na blogu",

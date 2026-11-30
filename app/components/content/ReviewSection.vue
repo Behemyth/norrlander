@@ -12,18 +12,23 @@ const props = defineProps<{
 	collection: 'movie' | 'show';
 }>();
 
-// Total review count for this collection
-const { data: total } = await useAsyncData(`review-header-${props.collection}`, () =>
-	queryCollection(props.collection).count(),
-);
+// Review/rating counts for this collection
+const { data: counts } = await useAsyncData(`review-header-${props.collection}`, async () => {
+	const [reviews, ratings] = await Promise.all([
+		queryCollection(props.collection).where('kind', '=', 'review').count(),
+		queryCollection(props.collection).where('kind', '=', 'rating').count(),
+	]);
+	return { reviews, ratings };
+});
 
 // Compute the collection title based on the collection type
 const collectionTitle = computed(() => {
 	return props.collection.charAt(0).toUpperCase() + props.collection.slice(1);
 });
 
-// Compute the section description with proper grammar
 const sectionDescription = computed(() => {
-	return t('review.publishedReview', total.value ?? 0);
+	const reviews = t('review.publishedReview', counts.value?.reviews ?? 0);
+	const ratings = counts.value?.ratings ?? 0;
+	return ratings > 0 ? `${reviews} · ${t('review.publishedRating', ratings)}` : reviews;
 });
 </script>

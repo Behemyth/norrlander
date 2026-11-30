@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { $fetch } from 'ofetch';
-import { peopleFromTmdb, personMentionsFromBody, unknownPersonMentions, resolvePhotographyImages } from '../modules/content';
+import { peopleFromTmdb, personMentionsFromBody, unknownPersonMentions, resolvePhotographyImages, resolveReviewKind } from '../modules/content';
 
 // We test the TMDB module's core logic by simulating what the hook does
 // Since the module has a skip guard for test environments, we test the logic directly
@@ -89,6 +89,43 @@ describe('photography image metadata', () => {
 		const image = { src: 'https://example.com/photo.png', alt: 'Remote' };
 
 		expect(await resolvePhotographyImages([image], publicDir)).toEqual([image]);
+	});
+});
+
+describe('review kind resolution', () => {
+	const writeup = () => ({ type: 'minimark', value: [['p', {}, 'A write-up.']], toc: { links: [] } });
+	const empty = () => ({ type: 'minimark', value: [], toc: { links: [] } });
+	const published = { filePath: 'review/movie/heartland.md', excludeDrafts: true };
+
+	it('treats an empty body as a rating hidden from search engines', () => {
+		expect(resolveReviewKind({ body: empty() }, published)).toMatchObject({
+			kind: 'rating',
+			is_draft: false,
+			robots: false,
+			sitemap: null,
+		});
+	});
+
+	it('treats a body with text as an indexable review', () => {
+		const content = resolveReviewKind({ body: writeup(), description: 'A write-up.' }, published);
+		expect(content).toMatchObject({ kind: 'review', is_draft: false, description: 'A write-up.' });
+		expect(content).not.toHaveProperty('robots');
+	});
+
+	it('strips a draft write-up when drafts are excluded so it ships as a rating', () => {
+		const content = resolveReviewKind({ draft: true, body: writeup(), description: 'A write-up.' }, published);
+		expect(content).toMatchObject({ kind: 'rating', is_draft: false, description: '', robots: false });
+		expect((content.body as { value: unknown[] }).value).toEqual([]);
+	});
+
+	it('previews a draft write-up as a draft review when drafts are included', () => {
+		const content = resolveReviewKind({ draft: true, body: writeup() }, { ...published, excludeDrafts: false });
+		expect(content).toMatchObject({ kind: 'review', is_draft: true });
+	});
+
+	it('flags underscore-prefixed files as drafts when drafts are included', () => {
+		const content = resolveReviewKind({ body: empty() }, { filePath: 'review/movie/_heartland.md', excludeDrafts: false });
+		expect(content).toMatchObject({ kind: 'rating', is_draft: true });
 	});
 });
 

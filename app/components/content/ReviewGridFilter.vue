@@ -1,5 +1,13 @@
 <template>
 	<div class="flex flex-col gap-6">
+		<UTabs
+			v-model="selectedType"
+			:items="typeTabs"
+			:content="false"
+			variant="link"
+			class="w-full"
+		/>
+
 		<div class="flex flex-wrap items-end gap-x-3 gap-y-4 border-b border-default pb-5">
 			<UFormField :label="$t('filter.genre')">
 				<USelectMenu
@@ -64,16 +72,16 @@
 		</div>
 
 		<p
-			v-if="items?.length"
+			v-if="scopedItems.length"
 			class="text-sm text-muted tabular-nums"
 		>
-			{{ $t('filter.showing', { filtered: visibleCount, total: items.length }) }}
+			{{ $t('filter.showing', { filtered: visibleCount, total: scopedItems.length }) }}
 		</p>
 
 		<div>
 			<div
 				v-if="reviews.length"
-				class="grid grid-flow-row gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6"
+				class="grid grid-flow-row items-start gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6"
 			>
 				<div
 					v-for="review in reviews"
@@ -85,12 +93,36 @@
 						:rating="Number(review.rating)"
 						:poster-path="review.poster_path ?? ''"
 						:season-number="'season_number' in review && review.season_number != null ? Number(review.season_number) : undefined"
+						:kind="review.kind"
+						:is-draft="review.is_draft"
 					/>
 				</div>
 			</div>
 
 			<div
-				v-else-if="items?.length && visibleCount === 0"
+				v-else-if="items?.length && !scopedItems.length"
+				class="flex flex-col items-center gap-4 py-12"
+			>
+				<UIcon
+					name="i-mdi-text-box-outline"
+					class="text-muted size-12"
+				/>
+				<p class="text-muted text-center">
+					{{ $t('review.noWrittenReviews') }}
+				</p>
+				<UButton
+					v-if="selectedType === 'review' && typeCounts.rating > 0"
+					variant="outline"
+					size="sm"
+					icon="i-mdi-star-outline"
+					@click="selectedType = 'rating'"
+				>
+					{{ $t('review.browseRatings') }}
+				</UButton>
+			</div>
+
+			<div
+				v-else-if="scopedItems.length && visibleCount === 0"
 				class="flex flex-col items-center gap-4 py-12"
 			>
 				<UIcon
@@ -140,19 +172,22 @@ const { polite: announce } = useAnnouncer();
 const { data: items } = await useAsyncData(`review-grid-filter-${props.collection}`, async (): Promise<FilterableReview[]> => {
 	if (props.collection === 'show') {
 		const rows = await queryCollection('show')
-			.select('id', 'title', 'path', 'rating', 'poster_path', 'date_published', 'season_number', 'genres', 'people', 'release_year')
+			.select('id', 'title', 'path', 'rating', 'poster_path', 'date_published', 'season_number', 'genres', 'people', 'release_year', 'kind', 'is_draft')
 			.order('date_published', 'DESC')
 			.all();
 		return rows as unknown as FilterableReview[];
 	}
 	const rows = await queryCollection('movie')
-		.select('id', 'title', 'path', 'rating', 'poster_path', 'date_published', 'genres', 'people', 'release_year')
+		.select('id', 'title', 'path', 'rating', 'poster_path', 'date_published', 'genres', 'people', 'release_year', 'kind', 'is_draft')
 		.order('date_published', 'DESC')
 		.all();
 	return rows as unknown as FilterableReview[];
 });
 
 const {
+	selectedType,
+	typeCounts,
+	scopedItems,
 	selectedGenres,
 	selectedYears,
 	selectedPeople,
@@ -181,6 +216,12 @@ const ratingOptions = [
 	{ label: '★', value: '2' },
 	{ label: '½', value: '1' },
 ];
+
+const typeTabs = computed(() => (['review', 'rating', 'all'] as const).map(type => ({
+	label: t(`review.tabs.${type}`),
+	value: type,
+	badge: { label: String(typeCounts.value[type]), color: 'neutral' as const, variant: 'subtle' as const },
+})));
 
 const sortOptions = computed(() => [
 	{ label: t('filter.dateReviewed'), value: 'date' },

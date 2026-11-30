@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { FilterableReview } from '../app/composables/useReviewFilters';
-import { buildReviewIndex, filterReviewIds, sortReviews, queryValues } from '../app/composables/useReviewFilters';
+import { buildReviewIndex, filterReviewIds, sortReviews, queryValues, parseReviewType, scopeReviewsByType } from '../app/composables/useReviewFilters';
 
 // Test the pure filter-engine functions which don't need Nuxt context
 
@@ -12,6 +12,7 @@ function makeReview(overrides: Partial<FilterableReview> & { id: string }): Filt
 		date_published: '2024-01-01',
 		genres: [],
 		people: [],
+		kind: 'review',
 		...overrides,
 	};
 }
@@ -69,6 +70,26 @@ describe('sortReviews', () => {
 		expect(sortReviews(reviews, 'title', index).map(r => r.id)).toEqual(['beau', 'her', 'hereditary']);
 		expect(sortReviews(reviews, 'year', index).map(r => r.id)).toEqual(['beau', 'hereditary', 'her']);
 		expect(reviews.map(r => r.id)).toEqual(['beau', 'hereditary', 'her']);
+	});
+});
+
+describe('review type tabs', () => {
+	const mixed = [
+		makeReview({ id: 'beau', kind: 'review' }),
+		makeReview({ id: 'heartland', kind: 'rating' }),
+	];
+
+	it('scopes items to the selected kind, or keeps all', () => {
+		expect(scopeReviewsByType(mixed, 'review').map(r => r.id)).toEqual(['beau']);
+		expect(scopeReviewsByType(mixed, 'rating').map(r => r.id)).toEqual(['heartland']);
+		expect(scopeReviewsByType(mixed, 'all')).toBe(mixed);
+	});
+
+	it('parses the type query and falls back to reviews', () => {
+		expect(parseReviewType('rating')).toBe('rating');
+		expect(parseReviewType(['all'])).toBe('all');
+		expect(parseReviewType(undefined)).toBe('review');
+		expect(parseReviewType('bogus')).toBe('review');
 	});
 });
 

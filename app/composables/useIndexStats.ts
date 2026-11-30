@@ -8,8 +8,8 @@ export const useIndexStats = () =>
 			queryCollection('blog').count(),
 			queryCollection('photography').count(),
 			queryCollection('project').count(),
-			queryCollection('movie').count(),
-			queryCollection('show').count(),
+			queryCollection('movie').where('kind', '=', 'review').count(),
+			queryCollection('show').where('kind', '=', 'review').count(),
 		]);
 		return { blog, photography, project, reviews: movie + show };
 	});

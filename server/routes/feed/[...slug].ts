@@ -27,9 +27,13 @@ export default defineCachedEventHandler(async (event) => {
 	const author = getDefaultAuthor(siteUrl);
 	const feed = createFeed(feedEntry, siteUrl, author);
 
-	const data = await queryCollection(event, feedEntry.collection)
-		.order('date_published', 'DESC')
-		.all();
+	let query = queryCollection(event, feedEntry.collection)
+		.order('date_published', 'DESC');
+	if (feedEntry.reviewKind) {
+		query = (query as unknown as { where: (field: string, op: '=', value: string) => typeof query })
+			.where('kind', '=', feedEntry.reviewKind);
+	}
+	const data = await query.all();
 
 	for (const page of data) {
 		const p = page as unknown as {
