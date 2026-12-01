@@ -1,4 +1,5 @@
-import { getFeedByKey } from '#shared/utils/feeds';
+import { getFeedByKey } from '../../../shared/utils/feeds';
+import { filterContentQuery } from '../../../shared/utils/contentQueries';
 
 export default defineCachedEventHandler(async (event) => {
 	const { queryCollection } = await import('@nuxt/content/server');
@@ -27,31 +28,23 @@ export default defineCachedEventHandler(async (event) => {
 	const author = getDefaultAuthor(siteUrl);
 	const feed = createFeed(feedEntry, siteUrl, author);
 
-	let query = queryCollection(event, feedEntry.collection)
-		.order('date_published', 'DESC');
-	if (feedEntry.reviewKind) {
-		query = (query as unknown as { where: (field: string, op: '=', value: string) => typeof query })
-			.where('kind', '=', feedEntry.reviewKind);
-	}
-	const data = await query.all();
+	const collection = feedEntry.collection;
+	const query = queryCollection(event, collection);
+	const data = await filterContentQuery(query, {
+		published: collection !== 'photography',
+		kind: collection === 'movie' || collection === 'show' ? 'review' : undefined,
+	})
+		.order('date_published', 'DESC')
+		.all();
 
 	for (const page of data) {
-		const p = page as unknown as {
-			id: string;
-			path?: string;
-			title: string;
-			description?: string;
-			date_published: Date | string;
-			date_modified: Date | string;
-		};
-
 		const itemData = {
-			id: p.id,
-			path: p.path ?? '/',
-			title: p.title,
-			description: p.description ?? '',
-			date_published: new Date(p.date_published),
-			date_modified: new Date(p.date_modified),
+			id: page.id,
+			path: page.path ?? '/',
+			title: page.title,
+			description: page.description ?? '',
+			date_published: new Date(page.date_published),
+			date_modified: new Date(page.date_modified),
 			image: getItemImage(page, siteUrl),
 			tags: getItemTags(page),
 		};

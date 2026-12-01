@@ -1,3 +1,6 @@
+import { queryPublishedContent } from '../utils/contentQuery';
+import { filterContentQuery } from '../../shared/utils/contentQueries';
+
 /**
  * Shared composable for homepage content counts. The single `index-stats` key
  * lets the homepage and the `Stats` component reuse one fetch.
@@ -5,11 +8,11 @@
 export const useIndexStats = () =>
 	useAsyncData('index-stats', async () => {
 		const [blog, photography, project, movie, show] = await Promise.all([
-			queryCollection('blog').count(),
+			queryPublishedContent('blog').count(),
 			queryCollection('photography').count(),
-			queryCollection('project').count(),
-			queryCollection('movie').where('kind', '=', 'review').count(),
-			queryCollection('show').where('kind', '=', 'review').count(),
+			queryPublishedContent('project').count(),
+			filterContentQuery(queryCollection('movie'), { published: true, kind: 'review' }).count(),
+			filterContentQuery(queryCollection('show'), { published: true, kind: 'review' }).count(),
 		]);
 		return { blog, photography, project, reviews: movie + show };
 	});

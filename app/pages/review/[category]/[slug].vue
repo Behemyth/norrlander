@@ -3,14 +3,13 @@
 		v-if="page"
 		class="max-w-4xl mx-auto w-full"
 	>
-		<ReviewHeader
-			:content="page"
-			:feed="feed"
-		/>
-		<UPageBody v-if="page.kind !== 'rating'">
-			<ContentRenderer :value="page" />
-		</UPageBody>
-		<ReviewFooter :content="page" />
+		<ReviewHeader :content="page" />
+		<template v-if="page.kind !== 'rating'">
+			<UPageBody>
+				<ContentRenderer :value="page" />
+			</UPageBody>
+			<ReviewFooter :content="page" />
+		</template>
 		<USeparator class="my-8" />
 		<ClientOnly>
 			<LazyReviewDiscussion
@@ -41,8 +40,7 @@ const category = route.params.category as 'movie' | 'show';
 const capitalizedCategory = category.charAt(0).toUpperCase() + category.slice(1);
 
 const { page } = await useContentPage(category);
-useSeoMeta({ title: page.value?.title, description: page.value?.description });
-// Ratings have no write-up, so keep them out of search indexes.
+useSeoMeta({ title: page.value?.title, description: page.value?.seo?.description ?? page.value?.description });
 if (page.value?.kind === 'rating') useRobotsRule(false);
-const { feed } = useContentFeed();
+useContentFeed();
 </script>

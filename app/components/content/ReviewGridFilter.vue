@@ -1,5 +1,10 @@
 <template>
 	<div class="flex flex-col gap-6">
+		<UPageSection
+			:title="t('review.allReviews', { type: collectionTitle })"
+			:description="sectionDescription"
+		/>
+
 		<UTabs
 			v-model="selectedType"
 			:items="typeTabs"
@@ -81,7 +86,7 @@
 		<div>
 			<div
 				v-if="reviews.length"
-				class="grid grid-flow-row items-start gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6"
+				class="grid grid-flow-row gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6"
 			>
 				<div
 					v-for="review in reviews"
@@ -92,8 +97,7 @@
 						:path="review.path"
 						:rating="Number(review.rating)"
 						:poster-path="review.poster_path ?? ''"
-						:season-number="'season_number' in review && review.season_number != null ? Number(review.season_number) : undefined"
-						:kind="review.kind"
+						:season-number="'season_number' in review ? review.season_number : undefined"
 						:is-draft="review.is_draft"
 					/>
 				</div>
@@ -108,7 +112,7 @@
 					class="text-muted size-12"
 				/>
 				<p class="text-muted text-center">
-					{{ $t('review.noWrittenReviews') }}
+					{{ $t(selectedType === 'rating' ? 'review.noRatings' : 'review.noWrittenReviews') }}
 				</p>
 				<UButton
 					v-if="selectedType === 'review' && typeCounts.rating > 0"
@@ -160,7 +164,7 @@
 </template>
 
 <script setup lang="ts">
-import type { FilterableReview } from '~/composables/useReviewFilters';
+import { REVIEW_TYPES, type FilterableReview } from '~/composables/useReviewFilters';
 
 const { t } = useI18n();
 const props = defineProps<{
@@ -168,6 +172,8 @@ const props = defineProps<{
 }>();
 
 const { polite: announce } = useAnnouncer();
+
+const collectionTitle = computed(() => props.collection.charAt(0).toUpperCase() + props.collection.slice(1));
 
 const { data: items } = await useAsyncData(`review-grid-filter-${props.collection}`, async (): Promise<FilterableReview[]> => {
 	if (props.collection === 'show') {
@@ -217,7 +223,14 @@ const ratingOptions = [
 	{ label: '½', value: '1' },
 ];
 
-const typeTabs = computed(() => (['review', 'rating', 'all'] as const).map(type => ({
+const sectionDescription = computed(() => {
+	const reviews = t('review.reviewCount', typeCounts.value.review);
+	return typeCounts.value.rating > 0
+		? `${reviews} · ${t('review.ratingCount', typeCounts.value.rating)}`
+		: reviews;
+});
+
+const typeTabs = computed(() => REVIEW_TYPES.map(type => ({
 	label: t(`review.tabs.${type}`),
 	value: type,
 	badge: { label: String(typeCounts.value[type]), color: 'neutral' as const, variant: 'subtle' as const },

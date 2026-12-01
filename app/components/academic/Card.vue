@@ -3,6 +3,7 @@
 		:title="academic.title"
 		:description="academic.degree"
 		:to="academic.path"
+		:draft="academic.is_draft"
 	>
 		<UPageFeature
 			icon="i-mdi-map-marker"
@@ -18,6 +19,7 @@ interface Props {
 		degree: string;
 		path: string;
 		location?: string;
+		is_draft?: boolean;
 	};
 }
 

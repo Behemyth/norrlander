@@ -19,6 +19,12 @@
 			:title="page.title"
 			:description="page.description"
 		>
+			<template
+				v-if="page.is_draft"
+				#headline
+			>
+				<DraftBadge />
+			</template>
 			<template #links>
 				<UButton
 					v-for="(link, index) in page.links ?? []"

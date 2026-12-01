@@ -1,4 +1,4 @@
-import type { ReviewKind, ReviewTypeFilter } from '~~/shared/types/content';
+import type { ReviewKind } from '~~/shared/types/content';
 
 /**
  * Structural type for a review row after `.select()` narrowing. Only the
@@ -13,7 +13,7 @@ export type FilterableReview = {
 	rating: number;
 	poster_path?: string | null;
 	date_published: string | Date;
-	season_number?: number;
+	season_number?: number | string;
 	genres: string[];
 	people: string[];
 	release_year?: number;
@@ -21,22 +21,15 @@ export type FilterableReview = {
 	is_draft?: boolean;
 };
 
-export const DEFAULT_REVIEW_TYPE: ReviewTypeFilter = 'review';
+export const REVIEW_TYPES = ['review', 'rating', 'all'] as const satisfies readonly (ReviewKind | 'all')[];
+type ReviewTypeFilter = typeof REVIEW_TYPES[number];
+const DEFAULT_REVIEW_TYPE = REVIEW_TYPES[0];
 
-const REVIEW_TYPES: readonly ReviewTypeFilter[] = ['review', 'rating', 'all'];
-
-/**
- * Parse the `type` query value, falling back to the default tab.
- */
 export function parseReviewType(value: unknown): ReviewTypeFilter {
 	const first = queryValues(value)[0];
 	return REVIEW_TYPES.find(type => type === first) ?? DEFAULT_REVIEW_TYPE;
 }
 
-/**
- * Restrict items to the selected tab. Every other facet (options, counts,
- * filtering) operates on this scoped set.
- */
 export function scopeReviewsByType(items: FilterableReview[], type: ReviewTypeFilter): FilterableReview[] {
 	if (type === 'all') return items;
 	return items.filter(item => item.kind === type);
@@ -172,15 +165,12 @@ function assignScalar<T extends string>(target: Ref<T>, value: T) {
 }
 
 /**
- * Filter and sort state for the review grids, synced two-way with the URL
- * query params (`type`, `genre`, `year`, `person`, `rating`, `sort`) so footer
- * and inline person links — and shared URLs — land pre-filtered.
+ * Sync the selected tab, filters, and sort order with the URL so shared links
+ * open the same view.
  */
 export function useReviewFilters(items: Ref<FilterableReview[] | null | undefined>) {
 	const route = useRoute();
 	const router = useRouter();
-
-	// --- Review type tab ---
 
 	const selectedType = ref<ReviewTypeFilter>(DEFAULT_REVIEW_TYPE);
 

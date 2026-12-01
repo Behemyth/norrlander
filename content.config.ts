@@ -16,11 +16,14 @@ import {
 	CommunitySchema,
 	LocationSchema,
 } from './shared/types/content';
-import { DRAFT_GLOB, draftsExcluded } from './shared/utils/drafts';
 
 const SeoFields = { robots: defineRobotsSchema(), sitemap: defineSitemapSchema() };
 
-const draftExclude: string[] = draftsExcluded() ? [DRAFT_GLOB] : [];
+// `_name.md` holds back a write-up. Collections whose page is the write-up skip
+// these files. Reviews and photography keep them, and the content module
+// removes only the text.
+const excludeDrafts = process.env.NODE_ENV === 'production';
+const draftExclude = excludeDrafts ? ['**/_*.md'] : [];
 
 // Collection definitions
 
@@ -53,7 +56,7 @@ export default defineContentConfig({
 		}),
 		photography: defineCollection({
 			type: 'page',
-			source: { include: 'photography/*.md', exclude: draftExclude },
+			source: 'photography/*.md',
 			schema: PhotographySchema.extend(SeoFields),
 		}),
 		academic: defineCollection({
@@ -73,12 +76,12 @@ export default defineContentConfig({
 		}),
 		movie: defineCollection({
 			type: 'page',
-			source: { include: 'review/movie/*.md', exclude: draftExclude },
+			source: 'review/movie/*.md',
 			schema: ReviewMovieSchema.extend(SeoFields),
 		}),
 		show: defineCollection({
 			type: 'page',
-			source: { include: 'review/show/*.md', exclude: draftExclude },
+			source: 'review/show/*.md',
 			schema: ReviewShowSchema.extend(SeoFields),
 		}),
 		content: defineCollection({

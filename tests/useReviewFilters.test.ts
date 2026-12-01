@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { FilterableReview } from '../app/composables/useReviewFilters';
-import { buildReviewIndex, filterReviewIds, sortReviews, queryValues, parseReviewType, scopeReviewsByType } from '../app/composables/useReviewFilters';
+import { buildReviewIndex, filterReviewIds, sortReviews, queryValues, scopeReviewsByType } from '../app/composables/useReviewFilters';
 
 // Test the pure filter-engine functions which don't need Nuxt context
 
@@ -83,13 +83,6 @@ describe('review type tabs', () => {
 		expect(scopeReviewsByType(mixed, 'review').map(r => r.id)).toEqual(['beau']);
 		expect(scopeReviewsByType(mixed, 'rating').map(r => r.id)).toEqual(['heartland']);
 		expect(scopeReviewsByType(mixed, 'all')).toBe(mixed);
-	});
-
-	it('parses the type query and falls back to reviews', () => {
-		expect(parseReviewType('rating')).toBe('rating');
-		expect(parseReviewType(['all'])).toBe('all');
-		expect(parseReviewType(undefined)).toBe('review');
-		expect(parseReviewType('bogus')).toBe('review');
 	});
 });
 

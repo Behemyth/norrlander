@@ -17,6 +17,24 @@ Start the development server on <http://localhost:3000>
 npm run dev
 ```
 
+### Content drafts
+
+Prefix a Markdown filename with `_` to preview a draft in development. Blog,
+portfolio, and other page drafts are excluded from production.
+
+For reviews and photography, the rating or gallery remains published, but the
+write-up is held back. An empty write-up has no Draft badge. Remove `_` to
+publish the write-up without changing its URL. Frontmatter is public for
+ratings and galleries, so keep private text in the Markdown body.
+
+Feeds include published blog posts and written reviews. Photography feeds also
+include galleries with a held-back write-up, using their public metadata.
+
+Production builds must use a clean, separate environment rather than the
+development content cache. After changing content-processing hooks, stop the
+development server and remove `.data/content/contents.sqlite` and its SQLite
+sidecars if present before restarting it.
+
 ### Static Hosting
 
 Pre-render the website to be deployed on any static hosting:
@@ -42,20 +60,6 @@ node .output/server/index.mjs
 ```
 
 Learn more on [Nuxt docs](https://v3.nuxtjs.org/guide/deploy/node-server) for more information.
-
-## Review States
-
-Each file under `content/review/` is in one of three states:
-
-| State | How to mark it | Production behaviour |
-| --- | --- | --- |
-| Draft | Prefix the filename with `_` (e.g. `_heartland.md`) | Not published |
-| Rating | Published file with frontmatter only (no body text) | Compact card under the **Ratings** tab, slim page, not indexed, not in feeds |
-| Review | Published file with a written body | Full card under the **Reviews** tab, indexed, in feeds |
-
-To work on a write-up for an existing rating without publishing it, add `draft: true` to its frontmatter. Production keeps showing it as a rating. Dev (or `NUXT_INCLUDE_DRAFTS=true`) renders the text with a Draft badge.
-
-When you publish the write-up, remove `draft: true` and set `date_published` to the current date, so the review shows up as new in feeds and recent rows.
 
 ### Credits
 

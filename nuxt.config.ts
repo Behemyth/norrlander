@@ -109,7 +109,6 @@ export default defineNuxtConfig({
 	vite: {
 		optimizeDeps: {
 			include: [
-				'@vue/devtools-core',
 				'@vue/devtools-kit',
 				'@unhead/schema-org/vue',
 				'@giscus/vue',
@@ -124,6 +123,11 @@ export default defineNuxtConfig({
 			},
 		},
 		strict: true,
+	},
+
+	aiReady: {
+		// Skip AI Ready in development because Windows Application Control can block mdream's unsigned binary.
+		enabled: process.env.NODE_ENV === 'production',
 	},
 
 	eslint: {

@@ -3,6 +3,7 @@
 		:title="post.title"
 		:description="post.description"
 		:to="post.path"
+		:draft="post.is_draft"
 	/>
 </template>
 
@@ -12,6 +13,7 @@ defineProps<{
 		title: string;
 		description: string;
 		path: string;
+		is_draft?: boolean;
 	};
 }>();
 </script>

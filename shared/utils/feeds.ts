@@ -4,8 +4,6 @@ export type FeedKey = 'blog' | 'photography' | 'review/movie' | 'review/show';
 export interface ContentFeed {
 	key: FeedKey;
 	collection: 'blog' | 'photography' | 'movie' | 'show';
-	/** Restrict review feeds to one review kind (ratings have no write-up to syndicate). */
-	reviewKind?: 'review';
 	title: string;
 	description: string;
 	feedPath: string;
@@ -35,7 +33,6 @@ export const contentFeeds: readonly ContentFeed[] = [
 	{
 		key: 'review/movie',
 		collection: 'movie',
-		reviewKind: 'review',
 		title: 'Movie Reviews',
 		description: 'A collection of my movie reviews.',
 		feedPath: '/feed/review/movie',
@@ -45,7 +42,6 @@ export const contentFeeds: readonly ContentFeed[] = [
 	{
 		key: 'review/show',
 		collection: 'show',
-		reviewKind: 'review',
 		title: 'Show Reviews',
 		description: 'A collection of my TV show reviews.',
 		feedPath: '/feed/review/show',

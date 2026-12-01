@@ -5,6 +5,12 @@
 		:to="photo.path"
 		variant="outline"
 	>
+		<template
+			v-if="photo.is_draft"
+			#leading
+		>
+			<DraftBadge />
+		</template>
 		<div
 			v-if="leadImage"
 			class="relative aspect-3/2 w-full overflow-hidden rounded-md bg-elevated"

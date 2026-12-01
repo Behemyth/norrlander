@@ -20,6 +20,7 @@
 				<span class="text-base font-medium text-default line-clamp-1">
 					{{ title }}
 				</span>
+				<DraftBadge v-if="isDraft" />
 				<span
 					v-if="description"
 					class="text-sm text-muted line-clamp-2"
@@ -70,6 +71,7 @@
 const props = defineProps<{
 	title: string;
 	description?: string;
+	isDraft?: boolean;
 	to: string;
 	icon?: string;
 	kind?: string;

@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import type { H3Event } from 'h3';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
 	createFeed,
 	addFeedItem,
@@ -6,9 +7,16 @@ import {
 	parseFeedFormat,
 	getDefaultAuthor,
 	getItemImage,
+	getItemTags,
 	type FeedConfig,
 	type FeedItemData,
 } from '../server/utils/feed';
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.doUnmock('@nuxt/content/server');
+	vi.resetModules();
+});
 
 const TEST_SITE_URL = 'https://example.com';
 const TEST_AUTHOR = getDefaultAuthor(TEST_SITE_URL);
@@ -43,6 +51,89 @@ describe('feed utilities', () => {
 			['feed.atom', 'atom'],
 		])('parses %s as %s', (input, format) => {
 			expect(parseFeedFormat(input)).toEqual({ format });
+		});
+
+		it('serves only published feed entries in JSON, RSS, and Atom', async () => {
+			const entry = (path: string, title: string, extra: Record<string, unknown> = {}) => ({
+				id: path,
+				path,
+				title,
+				description: `Public description for ${title}`,
+				date_published: '2024-01-15',
+				date_modified: '2024-01-16',
+				...extra,
+			});
+			const collections: Record<string, Record<string, unknown>[]> = {
+				blog: [
+					entry('/blog/published', 'Published blog', { is_draft: false }),
+					entry('/blog/draft', 'Private blog draft', { is_draft: true }),
+				],
+				movie: [
+					entry('/review/movie/published', 'Published movie review', { kind: 'review', is_draft: false }),
+					entry('/review/movie/draft', 'Private movie draft', { kind: 'review', is_draft: true }),
+					entry('/review/movie/rating', 'Movie rating', { kind: 'rating', is_draft: false }),
+				],
+				show: [
+					entry('/review/show/published', 'Published show review', { kind: 'review', is_draft: false }),
+					entry('/review/show/draft', 'Private show draft', { kind: 'review', is_draft: true }),
+					entry('/review/show/rating', 'Show rating', { kind: 'rating', is_draft: false }),
+				],
+				photography: [
+					entry('/photography/gallery', 'Published gallery', {
+						is_draft: true,
+						body: 'Private gallery write-up',
+						images: [{ src: '/public.jpg' }],
+					}),
+				],
+			};
+			vi.doMock('@nuxt/content/server', () => ({
+				queryCollection: (_event: H3Event, collection: string) => {
+					let rows = collections[collection]!;
+					const query = {
+						where(field: string, _operator: string, value: unknown) {
+							rows = rows.filter(row => row[field] === value);
+							return query;
+						},
+						order: () => query,
+						all: () => Promise.resolve(rows),
+					};
+					return query;
+				},
+			}));
+
+			let slug = '';
+			vi.stubGlobal('defineCachedEventHandler', (handler: unknown) => handler);
+			vi.stubGlobal('getRouterParam', () => slug);
+			vi.stubGlobal('getSiteConfig', () => ({ url: TEST_SITE_URL }));
+			vi.stubGlobal('setResponseHeader', () => {});
+			vi.stubGlobal('parseFeedFormat', parseFeedFormat);
+			vi.stubGlobal('getDefaultAuthor', getDefaultAuthor);
+			vi.stubGlobal('createFeed', createFeed);
+			vi.stubGlobal('getItemImage', getItemImage);
+			vi.stubGlobal('getItemTags', getItemTags);
+			vi.stubGlobal('addFeedItem', addFeedItem);
+			vi.stubGlobal('getFeedResponse', getFeedResponse);
+
+			const handler = (await import('../server/routes/feed/[...slug]')).default;
+			const event = {} as H3Event;
+			for (const format of ['json', 'xml', 'atom']) {
+				for (const [key, visible, hidden] of [
+					['blog', 'Published blog', 'Private blog draft'],
+					['review/movie', 'Published movie review', 'Private movie draft'],
+					['review/show', 'Published show review', 'Private show draft'],
+					['photography', 'Published gallery', 'Private gallery write-up'],
+				]) {
+					slug = `${key}.${format}`;
+					const output = await handler(event);
+					expect(output).toContain(visible);
+					expect(output).not.toContain(hidden);
+					if (key.startsWith('review/')) expect(output).not.toContain('rating');
+					if (key === 'photography') {
+						expect(output).toContain('Public description for Published gallery');
+						expect(output).toContain('https://example.com/public.jpg');
+					}
+				}
+			}
 		});
 
 		it('returns null for invalid formats', () => {
