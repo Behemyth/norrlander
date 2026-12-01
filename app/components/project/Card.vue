@@ -3,6 +3,7 @@
 		:title="project.title"
 		:description="project.description"
 		:to="project.path"
+		:draft="project.is_draft"
 		:feature-ui="{ description: 'text-sm truncate' }"
 	>
 		<UPageFeature
@@ -20,6 +21,7 @@ interface Props {
 		description: string;
 		path: string;
 		link: string;
+		is_draft?: boolean;
 	};
 }
 

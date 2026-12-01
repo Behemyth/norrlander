@@ -3,6 +3,7 @@
 		:title="career.title"
 		:description="currentPosition.title"
 		:to="career.path"
+		:draft="career.is_draft"
 	>
 		<template
 			v-if="positionPeriods.length > 1"
@@ -78,6 +79,7 @@ interface Props {
 		achievements?: string[];
 		location?: string;
 		tags?: string[];
+		is_draft?: boolean;
 	};
 }
 const { job: career } = defineProps<Props>();

@@ -62,6 +62,7 @@
         "socialsDescription": "Här pysslar jag"
     },
     "common": {
+        "draft": "Utkast",
         "contents": "Innehåll",
         "pageNotFound": "Sidan hittades inte",
         "pageNotFoundDescription": "Sidan du letar efter finns inte eller har flyttats.",
@@ -98,7 +99,7 @@
     },
     "review": {
         "allReviews": "Alla {type}-recensioner",
-        "publishedReview": "1 publicerad recension | {n} publicerade recensioner",
+        "reviewCount": "1 recension | {n} recensioner",
         "season": "Säsong | Säsonger",
         "episodes": "Avsnitt",
         "cast": "Skådespelare",
@@ -112,12 +113,21 @@
         "notFound": "Recensionen hittades inte",
         "notFoundDescription": "Recensionen du letar efter finns inte eller har tagits bort.",
         "backToReviews": "Tillbaka till recensioner",
-        "fullSeries": "Hela serien"
+        "fullSeries": "Hela serien",
+        "ratingCount": "1 betyg | {n} betyg",
+        "noWrittenReviews": "Inga skrivna recensioner ännu.",
+        "noRatings": "Inga betyg ännu.",
+        "browseRatings": "Bläddra bland betyg",
+        "tabs": {
+            "review": "Recensioner",
+            "rating": "Betyg",
+            "all": "Alla"
+        }
     },
     "contentSection": {
         "blogTitle": "Alla blogginlägg",
         "photographyTitle": "Alla fotoinlägg",
-        "publishedPosts": "1 publicerat inlägg | {n} publicerade inlägg"
+        "postCount": "1 inlägg | {n} inlägg"
     },
     "filter": {
         "allGenres": "Alla genrer",

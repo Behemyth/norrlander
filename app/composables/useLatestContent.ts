@@ -1,13 +1,17 @@
 /**
  * Shared composables for querying latest content across collections.
  */
+import type { ReviewKind } from '~~/shared/types/content';
+import { queryPublishedContent } from '../utils/contentQuery';
+import { filterContentQuery } from '../../shared/utils/contentQueries';
 
-export const useLatestBlog = (limit?: number) =>
-	useAsyncData(`blog-latest-${limit ?? 'all'}`, () => {
-		const query = queryCollection('blog')
-			.select('title', 'description', 'path', 'date_published')
+// `published` skips drafts that dev builds include.
+export const useLatestBlog = (limit?: number, { published = false } = {}) =>
+	useAsyncData(`blog-latest-${limit ?? 'all'}-${published}`, () => {
+		const base = (published ? queryPublishedContent('blog') : queryCollection('blog'))
+			.select('title', 'description', 'path', 'date_published', 'is_draft')
 			.order('date_published', 'DESC');
-		return (limit ? query.limit(limit) : query).all();
+		return (limit ? base.limit(limit) : base).all();
 	});
 
 export const useLatestPhotography = (limit?: number) =>
@@ -17,27 +21,31 @@ export const useLatestPhotography = (limit?: number) =>
 		return (limit ? query.limit(limit) : query).all();
 	});
 
-export const useLatestProjects = (limit?: number) =>
-	useAsyncData(`project-latest-${limit ?? 'all'}`, () => {
-		const query = queryCollection('project')
-			.select('title', 'description', 'path', 'link', 'image', 'date_published')
+export const useLatestProjects = (limit?: number, { published = false } = {}) =>
+	useAsyncData(`project-latest-${limit ?? 'all'}-${published}`, () => {
+		const query = (published ? queryPublishedContent('project') : queryCollection('project'))
+			.select('title', 'description', 'path', 'link', 'image', 'date_published', 'is_draft')
 			.order('date_published', 'DESC');
 		return (limit ? query.limit(limit) : query).all();
 	});
 
-export const useLatestReviews = (limit: number, collection?: 'movie' | 'show') =>
-	useAsyncData(`review-latest-${limit}-${collection ?? 'all'}`, async () => {
-		const movieQuery = (n: number) =>
-			queryCollection('movie')
-				.select('id', 'title', 'path', 'rating', 'date_published', 'poster_path', 'backdrop_path', 'description')
+export const useLatestReviews = (limit: number, { collection, kind, published = false }: { collection?: 'movie' | 'show'; kind?: ReviewKind; published?: boolean } = {}) =>
+	useAsyncData(`review-latest-${limit}-${collection ?? 'all'}-${kind ?? 'any'}-${published}`, async () => {
+		const movieQuery = (n: number) => {
+			const base = queryCollection('movie')
+				.select('id', 'title', 'path', 'rating', 'date_published', 'poster_path', 'backdrop_path', 'description', 'is_draft')
 				.order('date_published', 'DESC')
 				.limit(n);
+			return filterContentQuery(base, { published, kind });
+		};
 
-		const showQuery = (n: number) =>
-			queryCollection('show')
-				.select('id', 'title', 'path', 'rating', 'date_published', 'poster_path', 'backdrop_path', 'season_number', 'description')
+		const showQuery = (n: number) => {
+			const base = queryCollection('show')
+				.select('id', 'title', 'path', 'rating', 'date_published', 'poster_path', 'backdrop_path', 'season_number', 'description', 'is_draft')
 				.order('date_published', 'DESC')
 				.limit(n);
+			return filterContentQuery(base, { published, kind });
+		};
 
 		if (collection === 'movie') {
 			return movieQuery(limit).all();
@@ -59,6 +67,7 @@ export const useLatestReviews = (limit: number, collection?: 'movie' | 'show') =
 export interface ContentCardProps {
 	title: string;
 	description?: string;
+	isDraft?: boolean;
 	to: string;
 	icon?: string;
 	kind?: string;

@@ -28,6 +28,6 @@ const sectionTitle = computed(() => {
 });
 
 const sectionDescription = computed(() =>
-	t('contentSection.publishedPosts', total.value ?? 0),
+	t('contentSection.postCount', total.value ?? 0),
 );
 </script>

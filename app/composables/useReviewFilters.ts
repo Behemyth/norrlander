@@ -1,3 +1,5 @@
+import type { ReviewKind } from '~~/shared/types/content';
+
 /**
  * Structural type for a review row after `.select()` narrowing. Only the
  * scalar fields used by the filter UI — `genres`, `people` and `release_year`
@@ -11,11 +13,27 @@ export type FilterableReview = {
 	rating: number;
 	poster_path?: string | null;
 	date_published: string | Date;
-	season_number?: number;
+	season_number?: number | string;
 	genres: string[];
 	people: string[];
 	release_year?: number;
+	kind: ReviewKind;
+	is_draft?: boolean;
 };
+
+export const REVIEW_TYPES = ['review', 'rating', 'all'] as const satisfies readonly (ReviewKind | 'all')[];
+type ReviewTypeFilter = typeof REVIEW_TYPES[number];
+const DEFAULT_REVIEW_TYPE = REVIEW_TYPES[0];
+
+export function parseReviewType(value: unknown): ReviewTypeFilter {
+	const first = queryValues(value)[0];
+	return REVIEW_TYPES.find(type => type === first) ?? DEFAULT_REVIEW_TYPE;
+}
+
+export function scopeReviewsByType(items: FilterableReview[], type: ReviewTypeFilter): FilterableReview[] {
+	if (type === 'all') return items;
+	return items.filter(item => item.kind === type);
+}
 
 /**
  * Pre-indexed lookup structures built once per dataset so filtering doesn't
@@ -140,30 +158,42 @@ function assignArray(target: Ref<string[]>, values: string[]) {
 	}
 }
 
-function assignScalar(target: Ref<string>, value: string) {
+function assignScalar<T extends string>(target: Ref<T>, value: T) {
 	if (target.value !== value) {
 		target.value = value;
 	}
 }
 
 /**
- * Filter and sort state for the review grids, synced two-way with the URL
- * query params (`genre`, `year`, `person`, `rating`, `sort`) so footer and
- * inline person links — and shared URLs — land pre-filtered.
+ * Sync the selected tab, filters, and sort order with the URL so shared links
+ * open the same view.
  */
 export function useReviewFilters(items: Ref<FilterableReview[] | null | undefined>) {
 	const route = useRoute();
 	const router = useRouter();
 
+	const selectedType = ref<ReviewTypeFilter>(DEFAULT_REVIEW_TYPE);
+
+	const typeCounts = computed(() => {
+		const counts: Record<ReviewTypeFilter, number> = { review: 0, rating: 0, all: 0 };
+		for (const item of items.value ?? []) {
+			counts[item.kind]++;
+			counts.all++;
+		}
+		return counts;
+	});
+
+	const scopedItems = computed(() => scopeReviewsByType(items.value ?? [], selectedType.value));
+
 	// --- Pre-indexed filter structures ---
 
-	const reviewIndex = computed(() => buildReviewIndex(items.value ?? []));
+	const reviewIndex = computed(() => buildReviewIndex(scopedItems.value));
 
 	// --- Filter options derived from data ---
 
 	const availableGenres = computed(() => {
 		const genres = new Set<string>();
-		for (const item of items.value ?? []) {
+		for (const item of scopedItems.value) {
 			for (const name of item.genres ?? []) {
 				genres.add(name);
 			}
@@ -173,7 +203,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 
 	const availableYears = computed(() => {
 		const years = new Set<string>();
-		for (const item of items.value ?? []) {
+		for (const item of scopedItems.value) {
 			if (item.release_year) years.add(String(item.release_year));
 		}
 		return [...years].sort().reverse();
@@ -181,7 +211,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 
 	const availablePeople = computed(() => {
 		const people = new Set<string>();
-		for (const item of items.value ?? []) {
+		for (const item of scopedItems.value) {
 			for (const name of item.people ?? []) {
 				people.add(name);
 			}
@@ -227,6 +257,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	// --- URL sync ---
 
 	function applyQueryToFilters() {
+		assignScalar(selectedType, parseReviewType(route.query.type));
 		assignArray(selectedGenres, queryValues(route.query.genre));
 		assignArray(selectedYears, queryValues(route.query.year));
 		assignArray(selectedPeople, queryValues(route.query.person).map(value => personByFilterValue.value.get(value) ?? value));
@@ -237,6 +268,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 
 	function replaceFilterQuery() {
 		const query = { ...route.query };
+		delete query.type;
 		delete query.genre;
 		delete query.year;
 		delete query.person;
@@ -244,6 +276,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 		delete query.sort;
 		delete query.page;
 
+		if (selectedType.value !== DEFAULT_REVIEW_TYPE) query.type = selectedType.value;
 		if (selectedGenres.value.length > 0) query.genre = selectedGenres.value;
 		if (selectedYears.value.length > 0) query.year = selectedYears.value;
 		if (selectedPeople.value.length > 0) query.person = selectedPeople.value.map(personFilterValue);
@@ -263,7 +296,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 		if (filtersReady.value) applyQueryToFilters();
 	});
 
-	watch([selectedGenres, selectedYears, selectedPeople, selectedMinRating, sortBy], () => {
+	watch([selectedType, selectedGenres, selectedYears, selectedPeople, selectedMinRating, sortBy], () => {
 		if (!filtersReady.value) return;
 		replaceFilterQuery();
 	});
@@ -272,9 +305,9 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 
 	// Sorting and filtering stay separate so the grid can preserve sort order
 	// while selecting only the matching ids for the current page.
-	const sortedItems = computed(() => sortReviews(items.value ?? [], sortBy.value, reviewIndex.value));
+	const sortedItems = computed(() => sortReviews(scopedItems.value, sortBy.value, reviewIndex.value));
 
-	const visibleIds = computed(() => filterReviewIds(items.value ?? [], reviewIndex.value, {
+	const visibleIds = computed(() => filterReviewIds(scopedItems.value, reviewIndex.value, {
 		genres: selectedGenres.value,
 		years: selectedYears.value,
 		people: selectedPeople.value,
@@ -284,6 +317,9 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	const visibleCount = computed(() => visibleIds.value.size);
 
 	return {
+		selectedType,
+		typeCounts,
+		scopedItems,
 		selectedGenres,
 		selectedYears,
 		selectedPeople,

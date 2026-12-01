@@ -19,12 +19,11 @@ import {
 
 const SeoFields = { robots: defineRobotsSchema(), sitemap: defineSitemapSchema() };
 
-// Drafts are visible in dev for previewing, but excluded
-// from production builds. Override with `NUXT_INCLUDE_DRAFTS=true` to include drafts in a prod build.
-const excludeDrafts = process.env.NUXT_INCLUDE_DRAFTS === 'true'
-	? false
-	: process.env.NODE_ENV === 'production';
-const draftExclude: string[] = excludeDrafts ? ['**/_*.md'] : [];
+// `_name.md` holds back a write-up. Collections whose page is the write-up skip
+// these files. Reviews and photography keep them, and the content module
+// removes only the text.
+const excludeDrafts = process.env.NODE_ENV === 'production';
+const draftExclude = excludeDrafts ? ['**/_*.md'] : [];
 
 // Collection definitions
 
@@ -57,7 +56,7 @@ export default defineContentConfig({
 		}),
 		photography: defineCollection({
 			type: 'page',
-			source: { include: 'photography/*.md', exclude: draftExclude },
+			source: 'photography/*.md',
 			schema: PhotographySchema.extend(SeoFields),
 		}),
 		academic: defineCollection({
@@ -77,12 +76,12 @@ export default defineContentConfig({
 		}),
 		movie: defineCollection({
 			type: 'page',
-			source: { include: 'review/movie/*.md', exclude: draftExclude },
+			source: 'review/movie/*.md',
 			schema: ReviewMovieSchema.extend(SeoFields),
 		}),
 		show: defineCollection({
 			type: 'page',
-			source: { include: 'review/show/*.md', exclude: draftExclude },
+			source: 'review/show/*.md',
 			schema: ReviewShowSchema.extend(SeoFields),
 		}),
 		content: defineCollection({

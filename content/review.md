@@ -10,7 +10,12 @@ links:
 
 ## Recent Reviews
 
-::ReviewGrid{:count=6}
+::ReviewGrid{kind="review" :count=6}
+::
+
+## Recent Ratings
+
+::ReviewGrid{kind="rating" :count=6}
 ::
 
 ## Why Review?

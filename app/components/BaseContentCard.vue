@@ -6,6 +6,13 @@
 		:variant="variant"
 	>
 		<template
+			v-if="draft"
+			#leading
+		>
+			<DraftBadge />
+		</template>
+
+		<template
 			v-if="$slots.description"
 			#description
 		>
@@ -34,6 +41,7 @@ withDefaults(
 		title: string;
 		description?: string;
 		to: string;
+		draft?: boolean;
 		variant?: PageCardProps['variant'];
 		featureUi?: Record<string, string>;
 	}>(),

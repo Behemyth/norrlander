@@ -34,6 +34,7 @@
 					:key="card.to"
 					:title="card.title"
 					:description="card.description"
+					:is-draft="card.isDraft"
 					:to="card.to"
 					:icon="card.icon"
 					:kind="card.kind"
@@ -90,10 +91,10 @@ const [
 	{ data: latestReviewData },
 	{ data: counts },
 ] = await Promise.all([
-	useLatestBlog(1),
+	useLatestBlog(1, { published: true }),
 	useLatestPhotography(1),
-	useLatestProjects(1),
-	useLatestReviews(1),
+	useLatestProjects(1, { published: true }),
+	useLatestReviews(1, { kind: 'review', published: true }),
 	useIndexStats(),
 ]);
 
@@ -148,6 +149,7 @@ const trailCards = computed<ContentCardProps[]>(() => {
 		return {
 			title: row.title,
 			description: 'description' in row ? row.description : undefined,
+			isDraft: row.is_draft,
 			to: row.path,
 			icon,
 			kind,

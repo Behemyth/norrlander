@@ -11,7 +11,11 @@ export const PageSchema = z.object({
 	description: z.string(),
 	date_published: z.coerce.date(),
 	date_modified: z.coerce.date(),
+	// The content hook sets this. Do not set it in frontmatter.
+	is_draft: z.boolean().default(false),
 });
+
+export const ReviewKindSchema = z.enum(['review', 'rating']);
 
 /**
  * @brief The base schema for all review types
@@ -29,6 +33,8 @@ export const ReviewMetadataSchema = PageSchema.extend({
 	genres: z.array(z.string()).optional().default([]),
 	people: z.array(z.string()).optional().default([]),
 	release_year: z.number().int().optional(),
+	// The content hook sets this. Do not set it in frontmatter.
+	kind: ReviewKindSchema.default('rating'),
 });
 
 /**
@@ -116,6 +122,7 @@ export const ContentSchema = z.object({
 	description: z.string().optional(),
 	headline: z.string().optional(),
 	links: z.array(LinkSchema).default([]),
+	is_draft: z.boolean().default(false),
 });
 
 // Data collections schemas
@@ -136,6 +143,8 @@ export const LocationSchema = z.object({
  * Base interface for all review types
  */
 export type BaseReview = z.infer<typeof ReviewMetadataSchema>;
+
+export type ReviewKind = z.infer<typeof ReviewKindSchema>;
 
 export type CareerPosition = z.infer<typeof CareerPositionSchema>;
 

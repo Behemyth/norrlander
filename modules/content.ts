@@ -1,10 +1,18 @@
-import type { FileAfterParseHook } from '@nuxt/content';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
 import { defineNuxtModule } from '@nuxt/kit';
+import { imageMeta } from 'image-meta';
 
 import { $fetch } from 'ofetch';
+import { parseFrontMatter } from 'remark-mdc';
 
-import type { TMDBMovie, TMDBShow, TMDBSeason, TMDBCredits } from '~~/shared/types/tmdb';
+import type { PhotographyImage } from '../shared/types/content';
+import type { TMDBMovie, TMDBShow, TMDBSeason, TMDBCredits } from '../shared/types/tmdb';
+
+// See the draft rule in content.config.ts.
+export const DRAFT_ONLY_COLLECTIONS = ['blog', 'academic', 'career', 'project', 'content'];
+export const WRITEUP_COLLECTIONS = ['movie', 'show', 'photography'];
 
 const KEPT_CREW_JOBS = ['Director', 'Screenplay', 'Writer', 'Story'];
 
@@ -129,8 +137,115 @@ function yearFromTmdbDate(dateStr: string | undefined | null): number | undefine
 	return d.getFullYear();
 }
 
+export async function resolvePhotographyImages(images: PhotographyImage[], publicDir: string): Promise<PhotographyImage[]> {
+	return Promise.all(images.map(async (image) => {
+		if (!image.src.startsWith('/images/')) return image;
+		const metadata = imageMeta(await readFile(resolve(publicDir, `.${image.src}`)));
+		return { ...image, width: metadata?.width, height: metadata?.height };
+	}));
+}
+
+function hasBodyContent(body: unknown): boolean {
+	if (!isRecord(body)) return false;
+	const nodes = Array.isArray(body.value) ? body.value : Array.isArray(body.children) ? body.children : [];
+	return nodes.some(node => typeof node === 'string' ? node.trim().length > 0 : Boolean(node));
+}
+
+function isDraftFile(filePath: string): boolean {
+	return (filePath.split(/[\\/]/).pop() ?? '').startsWith('_');
+}
+
+export function prepareDraftWriteup(ctx: {
+	file: { path: string; body: string };
+	collection: { name: string };
+	parserOptions: { markdown: Record<string, unknown> };
+}, excludeDrafts: boolean) {
+	if (!WRITEUP_COLLECTIONS.includes(ctx.collection.name) || !isDraftFile(ctx.file.path)) return;
+
+	ctx.parserOptions = {
+		...ctx.parserOptions,
+		markdown: { ...ctx.parserOptions.markdown, contentHeading: false },
+	};
+	if (excludeDrafts) {
+		const { content } = parseFrontMatter(ctx.file.body);
+		ctx.file.body = ctx.file.body.slice(0, ctx.file.body.length - content.length);
+	}
+}
+
+function resolveReviewKind(content: Record<string, unknown>, heldBack: boolean) {
+	content.kind = hasBodyContent(content.body) ? 'review' : 'rating';
+	content.is_draft = heldBack && content.kind === 'review';
+
+	if (content.kind === 'rating') {
+		content.robots = false;
+		// The sitemap hook may have already created an entry before `robots` changed.
+		content.sitemap = null;
+	}
+
+	return content;
+}
+
+function resolveHeldBackMetadata(
+	content: Record<string, unknown>,
+	frontmatter: Record<string, unknown>,
+	writeup: boolean,
+) {
+	const authoredSitemap = isRecord(frontmatter.sitemap) ? frontmatter.sitemap : {};
+	if (typeof content.path === 'string') content.path = content.path.replace(/\/_(?=[^/]*$)/, '/');
+	if (isRecord(content.sitemap)) {
+		if (!('loc' in authoredSitemap)) content.sitemap.loc = content.path;
+		if (writeup) {
+			if ('images' in authoredSitemap) content.sitemap.images = authoredSitemap.images;
+			else delete content.sitemap.images;
+		}
+	}
+	if (!writeup) return;
+
+	if (isRecord(content.meta)) {
+		if ('excerpt' in frontmatter) content.meta.excerpt = frontmatter.excerpt;
+		else delete content.meta.excerpt;
+	}
+	if (typeof content.description !== 'string') content.description = '';
+	if (isRecord(content.seo) && typeof content.seo.description !== 'string') {
+		content.seo.description = content.description;
+	}
+}
+
+export function resolveDraftContent(content: Record<string, unknown>, options: { collection: string; filePath: string; source: string }) {
+	const heldBack = isDraftFile(options.filePath);
+	const writeup = WRITEUP_COLLECTIONS.includes(options.collection);
+
+	if (heldBack) {
+		const frontmatter = parseFrontMatter(options.source).data;
+		resolveHeldBackMetadata(content, frontmatter, writeup);
+	}
+
+	if (DRAFT_ONLY_COLLECTIONS.includes(options.collection)) content.is_draft = heldBack;
+	else if (options.collection === 'photography') content.is_draft = heldBack && hasBodyContent(content.body);
+	else resolveReviewKind(content, heldBack);
+	return content;
+}
+
 export default defineNuxtModule({
 	setup(resolvedOptions, nuxt) {
+		// Matches the draft rule in content.config.ts.
+		const excludeDrafts = process.env.NODE_ENV === 'production';
+
+		nuxt.hook('content:file:beforeParse', ctx => prepareDraftWriteup(ctx, excludeDrafts));
+
+		nuxt.hook('content:file:afterParse', (ctx) => {
+			const name = ctx.collection.name;
+			if (!DRAFT_ONLY_COLLECTIONS.includes(name) && !WRITEUP_COLLECTIONS.includes(name)) return;
+			resolveDraftContent(ctx.content, { collection: name, filePath: ctx.file.path, source: ctx.file.body });
+		});
+
+		nuxt.hook('content:file:afterParse', async (ctx) => {
+			if (ctx.collection.name !== 'photography') return;
+			const images = ctx.content.images as PhotographyImage[] | undefined;
+			if (!images) return;
+			ctx.content.images = await resolvePhotographyImages(images, resolve(nuxt.options.rootDir, nuxt.options.dir.public));
+		});
+
 		// Skip TMDB fetching in test environment
 		const isTestEnv = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
 
@@ -138,7 +253,7 @@ export default defineNuxtModule({
 			return;
 		}
 
-		nuxt.hook('content:file:afterParse' as any, async (ctx: FileAfterParseHook) => {
+		nuxt.hook('content:file:afterParse', async (ctx) => {
 			// Read env at hook-invocation time
 			const apiSecret = process.env.NUXT_API_SECRET ?? '';
 			const apiBase = process.env.NUXT_PUBLIC_API_BASE ?? '';

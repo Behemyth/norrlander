@@ -62,6 +62,7 @@
 		"socialsDescription": "Here I dabble"
 	},
 	"common": {
+		"draft": "Draft",
 		"contents": "Contents",
 		"pageNotFound": "Page not found",
 		"pageNotFoundDescription": "The page you're looking for doesn't exist or has been moved.",
@@ -98,7 +99,7 @@
 	},
 	"review": {
 		"allReviews": "All {type} Reviews",
-		"publishedReview": "1 Published Review | {n} Published Reviews",
+		"reviewCount": "1 Review | {n} Reviews",
 		"season": "Season | Seasons",
 		"episodes": "Episodes",
 		"cast": "Cast",
@@ -112,12 +113,21 @@
 		"notFound": "Review not found",
 		"notFoundDescription": "The review you're looking for doesn't exist or has been removed.",
 		"backToReviews": "Back to reviews",
-		"fullSeries": "Full Series"
+		"fullSeries": "Full Series",
+		"ratingCount": "1 Rating | {n} Ratings",
+		"noWrittenReviews": "No written reviews yet.",
+		"noRatings": "No ratings yet.",
+		"browseRatings": "Browse ratings",
+		"tabs": {
+			"review": "Reviews",
+			"rating": "Ratings",
+			"all": "All"
+		}
 	},
 	"contentSection": {
 		"blogTitle": "All Blog Posts",
 		"photographyTitle": "All Photography Posts",
-		"publishedPosts": "1 Published Post | {n} Published Posts"
+		"postCount": "1 Post | {n} Posts"
 	},
 	"filter": {
 		"allGenres": "All genres",

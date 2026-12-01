@@ -47,12 +47,12 @@ const { t } = useI18n();
 
 type CareerTimelineItem = Pick<
 	CareerCollectionItem,
-	'id' | 'title' | 'path' | 'end_date' | 'link' | 'positions' | 'achievements' | 'location' | 'tags'
+	'id' | 'title' | 'path' | 'end_date' | 'link' | 'positions' | 'achievements' | 'location' | 'tags' | 'is_draft'
 >;
 
 type AcademicTimelineItem = Pick<
 	AcademicCollectionItem,
-	'id' | 'title' | 'path' | 'start_date' | 'end_date' | 'link' | 'degree' | 'location'
+	'id' | 'title' | 'path' | 'start_date' | 'end_date' | 'link' | 'degree' | 'location' | 'is_draft'
 >;
 
 type PortfolioTimelineItem = CareerTimelineItem | AcademicTimelineItem;
@@ -60,10 +60,10 @@ type PortfolioTimelineItem = CareerTimelineItem | AcademicTimelineItem;
 const { data: portfolioItems } = await useAsyncData('portfolio-timeline', async (): Promise<PortfolioTimelineItem[]> => {
 	const [careers, academics] = await Promise.all([
 		queryCollection('career')
-			.select('id', 'title', 'path', 'end_date', 'link', 'positions', 'achievements', 'location', 'tags')
+			.select('id', 'title', 'path', 'end_date', 'link', 'positions', 'achievements', 'location', 'tags', 'is_draft')
 			.all(),
 		queryCollection('academic')
-			.select('id', 'title', 'path', 'start_date', 'end_date', 'link', 'degree', 'location')
+			.select('id', 'title', 'path', 'start_date', 'end_date', 'link', 'degree', 'location', 'is_draft')
 			.order('start_date', 'DESC')
 			.all(),
 	]);

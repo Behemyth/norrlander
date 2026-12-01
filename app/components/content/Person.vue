@@ -20,8 +20,9 @@ const reviewCategory = computed(() => {
 	return route.path.startsWith('/review/show') ? 'show' : 'movie';
 });
 
+// Include ratings because the grid defaults to written reviews.
 const personLink = computed(() => ({
 	path: `/review/${reviewCategory.value}`,
-	query: { person: personFilterValue(props.name) },
+	query: { type: 'all', person: personFilterValue(props.name) },
 }));
 </script>

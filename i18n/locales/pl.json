@@ -62,6 +62,7 @@
 		"socialsDescription": "Tu się udzielam"
 	},
 	"common": {
+		"draft": "Szkic",
 		"contents": "Spis treści",
 		"pageNotFound": "Nie znaleziono strony",
 		"pageNotFoundDescription": "Strona, której szukasz, nie istnieje lub została przeniesiona.",
@@ -98,7 +99,7 @@
 	},
 	"review": {
 		"allReviews": "Wszystkie recenzje: {type}",
-		"publishedReview": "1 opublikowana recenzja | {n} opublikowanych recenzji",
+		"reviewCount": "1 recenzja | {n} recenzji",
 		"season": "Sezon | Sezony",
 		"episodes": "Odcinki",
 		"cast": "Obsada",
@@ -112,12 +113,21 @@
 		"notFound": "Nie znaleziono recenzji",
 		"notFoundDescription": "Recenzja, której szukasz, nie istnieje lub została usunięta.",
 		"backToReviews": "Wróć do recenzji",
-		"fullSeries": "Cały serial"
+		"fullSeries": "Cały serial",
+		"ratingCount": "1 ocena | {n} ocen",
+		"noWrittenReviews": "Brak napisanych recenzji.",
+		"noRatings": "Brak ocen.",
+		"browseRatings": "Przeglądaj oceny",
+		"tabs": {
+			"review": "Recenzje",
+			"rating": "Oceny",
+			"all": "Wszystkie"
+		}
 	},
 	"contentSection": {
 		"blogTitle": "Wszystkie wpisy na blogu",
 		"photographyTitle": "Wszystkie wpisy fotograficzne",
-		"publishedPosts": "1 opublikowany wpis | {n} opublikowanych wpisów"
+		"postCount": "1 wpis | {n} wpisów"
 	},
 	"filter": {
 		"allGenres": "Wszystkie gatunki",

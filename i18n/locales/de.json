@@ -62,6 +62,7 @@
 		"socialsDescription": "Hier probiere ich mich aus"
 	},
 	"common": {
+		"draft": "Entwurf",
 		"contents": "Inhaltsverzeichnis",
 		"pageNotFound": "Seite nicht gefunden",
 		"pageNotFoundDescription": "Die Seite, die du suchst, existiert nicht oder wurde verschoben.",
@@ -98,7 +99,7 @@
 	},
 	"review": {
 		"allReviews": "Alle {type}-Rezensionen",
-		"publishedReview": "1 veröffentlichte Rezension | {n} veröffentlichte Rezensionen",
+		"reviewCount": "1 Rezension | {n} Rezensionen",
 		"season": "Staffel | Staffeln",
 		"episodes": "Folgen",
 		"cast": "Besetzung",
@@ -112,12 +113,21 @@
 		"notFound": "Rezension nicht gefunden",
 		"notFoundDescription": "Die Rezension, die du suchst, existiert nicht oder wurde entfernt.",
 		"backToReviews": "Zurück zu den Rezensionen",
-		"fullSeries": "Gesamte Serie"
+		"fullSeries": "Gesamte Serie",
+		"ratingCount": "1 Bewertung | {n} Bewertungen",
+		"noWrittenReviews": "Noch keine geschriebenen Rezensionen.",
+		"noRatings": "Noch keine Bewertungen.",
+		"browseRatings": "Bewertungen ansehen",
+		"tabs": {
+			"review": "Rezensionen",
+			"rating": "Bewertungen",
+			"all": "Alle"
+		}
 	},
 	"contentSection": {
 		"blogTitle": "Alle Blogbeiträge",
 		"photographyTitle": "Alle Fotobeiträge",
-		"publishedPosts": "1 veröffentlichter Beitrag | {n} veröffentlichte Beiträge"
+		"postCount": "1 Beitrag | {n} Beiträge"
 	},
 	"filter": {
 		"allGenres": "Alle Genres",

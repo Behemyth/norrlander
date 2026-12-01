@@ -8,24 +8,24 @@
 			:rating="Number(review.rating)"
 			:poster-path="review.poster_path ?? ''"
 			:season-number="getSeasonNumber(review)"
+			:is-draft="review.is_draft"
 		/>
 	</div>
 </template>
 
 <script setup lang="ts">
+import type { ReviewKind } from '~~/shared/types/content';
+
 const props = defineProps<{
 	collection?: 'movie' | 'show';
+	kind?: ReviewKind;
 	count: number;
 }>();
 
-const { data: items } = await useLatestReviews(props.count, props.collection);
+const { data: items } = await useLatestReviews(props.count, { collection: props.collection, kind: props.kind });
 
-function getSeasonNumber(review: { season_number?: number } | Record<string, unknown>): number | undefined {
-	// The content DB returns scalars as strings (same reason `rating` is wrapped
-	// in `Number()` above), so coerce instead of type-checking.
-	const value = (review as { season_number?: unknown }).season_number;
-	if (value == null) return undefined;
-	const num = Number(value);
-	return Number.isNaN(num) ? undefined : num;
+function getSeasonNumber(review: object): number | string | undefined {
+	const value = 'season_number' in review ? review.season_number : undefined;
+	return typeof value === 'number' || typeof value === 'string' ? value : undefined;
 }
 </script>

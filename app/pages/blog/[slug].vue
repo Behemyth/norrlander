@@ -20,10 +20,10 @@
 			:description="page.description"
 		>
 			<template
-				v-if="feed"
-				#links
+				v-if="page.is_draft"
+				#headline
 			>
-				<AppFeedCopy :feed="feed" />
+				<DraftBadge />
 			</template>
 		</UPageHeader>
 		<UPageBody>
@@ -43,5 +43,5 @@
 <script lang="ts" setup>
 const { page } = await useContentPage('blog');
 useSeoMeta({ title: page.value?.title, description: page.value?.description });
-const { feed } = useContentFeed();
+useContentFeed();
 </script>

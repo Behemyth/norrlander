@@ -8,10 +8,10 @@
 			:description="page.description"
 		>
 			<template
-				v-if="feed"
-				#links
+				v-if="page.is_draft"
+				#headline
 			>
-				<AppFeedCopy :feed="feed" />
+				<DraftBadge />
 			</template>
 		</UPageHeader>
 		<UPageBody>
@@ -33,8 +33,8 @@
 
 <script lang="ts" setup>
 const { page } = await useContentPage('photography');
-useSeoMeta({ title: page.value?.title, description: page.value?.description });
-const { feed } = useContentFeed();
+useSeoMeta({ title: page.value?.title, description: page.value?.seo?.description ?? page.value?.description });
+useContentFeed();
 
 const images = computed(() => page.value?.images ?? []);
 </script>

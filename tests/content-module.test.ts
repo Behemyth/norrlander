@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import { $fetch } from 'ofetch';
-import { peopleFromTmdb, personMentionsFromBody, unknownPersonMentions } from '../modules/content';
+import { peopleFromTmdb, personMentionsFromBody, unknownPersonMentions, resolvePhotographyImages, prepareDraftWriteup, resolveDraftContent } from '../modules/content';
 
 // We test the TMDB module's core logic by simulating what the hook does
 // Since the module has a skip guard for test environments, we test the logic directly
@@ -67,6 +68,109 @@ async function processContent(ctx: ContentCtx, apiBase: string, apiSecret: strin
 
 const API_BASE = 'https://api.themoviedb.org/3';
 const API_SECRET = 'test-token';
+
+describe('photography image metadata', () => {
+	const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
+
+	it('derives landscape and portrait dimensions without frontmatter metadata', async () => {
+		const images = [
+			{ src: '/images/iceland/river.png', alt: 'River Crossing' },
+			{ src: '/images/iceland/canyon.png', alt: 'Canyon' },
+		];
+
+		expect(await resolvePhotographyImages(images, publicDir)).toEqual([
+			{ ...images[0], width: 5600, height: 4000 },
+			{ ...images[1], width: 2000, height: 2800 },
+		]);
+		expect(images[0]).not.toHaveProperty('width');
+	});
+
+	it('leaves remote images unchanged', async () => {
+		const image = { src: 'https://example.com/photo.png', alt: 'Remote' };
+
+		expect(await resolvePhotographyImages([image], publicDir)).toEqual([image]);
+	});
+});
+
+describe('held-back write-ups', () => {
+	const writeup = () => ({ type: 'minimark', value: [['p', {}, 'A write-up.']], toc: { links: [] } });
+	const empty = () => ({ type: 'minimark', value: [], toc: { links: [] } });
+	const source = '---\ntitle: Public title\ndescription: Public description\n---\n\n# Private heading\n\nPrivate text.';
+	const resolve = (content: Record<string, unknown>, filePath: string, collection = 'movie', raw = source) =>
+		resolveDraftContent(content, { collection, filePath, source: raw });
+
+	it('removes production write-ups before parsing without changing shared parser options', () => {
+		const parserOptions = { markdown: { contentHeading: true, compress: true } };
+		const draft = { file: { path: 'review/movie/_film.md', body: source }, collection: { name: 'movie' }, parserOptions };
+		const published = { file: { path: 'review/movie/film.md', body: source }, collection: { name: 'movie' }, parserOptions };
+
+		prepareDraftWriteup(draft, true);
+		prepareDraftWriteup(published, true);
+
+		expect(draft.file.body).toBe('---\ntitle: Public title\ndescription: Public description\n---');
+		expect(draft.parserOptions.markdown.contentHeading).toBe(false);
+		expect(published.file.body).toBe(source);
+		expect(parserOptions.markdown.contentHeading).toBe(true);
+	});
+
+	it('classifies empty bodies as ratings and bodies with text as reviews', () => {
+		expect(resolve({ body: empty() }, 'review/movie/heartland.md')).toMatchObject({
+			kind: 'rating',
+			is_draft: false,
+			robots: false,
+			sitemap: null,
+		});
+		const content = resolve({ body: writeup(), description: 'A write-up.' }, 'review/movie/heartland.md');
+		expect(content).toMatchObject({ kind: 'review', is_draft: false, description: 'A write-up.' });
+		expect(content).not.toHaveProperty('robots');
+	});
+
+	it('preserves explicit public metadata for an underscored rating at the unprefixed path', () => {
+		const raw = '---\ntitle: Review title\ndescription: Public description\nexcerpt: Public excerpt\nseo:\n  description: Public SEO description\n---';
+		const content = resolve({
+			path: '/review/movie/_heartland',
+			body: empty(),
+			description: 'Public description',
+			seo: { title: 'Review title', description: 'Public SEO description' },
+			meta: { excerpt: 'Public excerpt' },
+		}, 'review/movie/_heartland.md', 'movie', raw);
+		expect(content).toMatchObject({
+			path: '/review/movie/heartland',
+			kind: 'rating',
+			is_draft: false,
+			description: 'Public description',
+			seo: { title: 'Review title', description: 'Public SEO description' },
+			meta: { excerpt: 'Public excerpt' },
+			body: empty(),
+			robots: false,
+		});
+	});
+
+	it('marks photography previews and removes metadata derived from their bodies', () => {
+		const content = resolve({
+			path: '/photography/_iceland',
+			body: writeup(),
+			meta: { excerpt: 'Private excerpt' },
+			sitemap: { loc: '/photography/_iceland', images: [{ loc: '/private.jpg' }] },
+		}, 'photography/_iceland.md', 'photography');
+		expect(content).toMatchObject({
+			path: '/photography/iceland',
+			description: '',
+			is_draft: true,
+			meta: {},
+			sitemap: { loc: '/photography/iceland' },
+		});
+		expect(content.meta).not.toHaveProperty('excerpt');
+		expect(content.sitemap).not.toHaveProperty('images');
+	});
+
+	it('marks whole-page drafts, including generic pages, at their unprefixed paths', () => {
+		expect(resolve({ path: '/_about', body: empty() }, '_about.md', 'content'))
+			.toMatchObject({ path: '/about', is_draft: true });
+		expect(resolve({ path: '/photography/_empty', body: empty() }, 'photography/_empty.md', 'photography'))
+			.toMatchObject({ path: '/photography/empty', is_draft: false });
+	});
+});
 
 describe('TMDB content module', () => {
 	beforeEach(() => {
