@@ -1,6 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { computed, effectScope, nextTick, ref, watch } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import type { FilterableReview } from '../app/composables/useReviewFilters';
-import { buildReviewIndex, filterReviewIds, sortReviews, queryValues, scopeReviewsByType } from '../app/composables/useReviewFilters';
+import { buildReviewIndex, filterReviewIds, sortReviews, queryValues, scopeReviewsByType, useReviewFilters } from '../app/composables/useReviewFilters';
+import { parseReviewListPath, reviewListPath } from '../shared/utils/reviewListRoutes';
 
 // Test the pure filter-engine functions which don't need Nuxt context
 
@@ -92,5 +95,83 @@ describe('queryValues', () => {
 		expect(queryValues(['a', 'b'])).toEqual(['a', 'b']);
 		expect(queryValues(undefined)).toEqual([]);
 		expect(queryValues(['a', '', null])).toEqual(['a']);
+	});
+});
+
+describe('review list URLs', () => {
+	it('maps views and pages for both categories and rejects invalid paths', () => {
+		expect(reviewListPath('movie', 'review', 2)).toBe('/review/movie/page/2');
+		expect(reviewListPath('show', 'rating', 2)).toBe('/review/show/ratings/page/2');
+		expect(reviewListPath('movie', 'all')).toBe('/review/movie/all');
+		expect(parseReviewListPath('/review/show/ratings/page/2')).toEqual({ category: 'show', type: 'rating', page: 2 });
+		for (const path of ['/review/movie/unknown/page/2', '/review/movie/page/0']) {
+			expect(parseReviewListPath(path)).toBeUndefined();
+		}
+	});
+
+	it('keeps filters and pages in sync across hydration, changes, and browser history', async () => {
+		const router = createRouter({
+			history: createMemoryHistory(),
+			routes: [{ path: '/:pathMatch(.*)*', component: {} }],
+		});
+		await router.push({
+			path: reviewListPath('movie', 'all', 2),
+			query: { person: 'ada-example', sort: 'title', extra: 'keep' },
+			hash: '#results',
+		});
+		const route = new Proxy({}, { get: (_, key) => Reflect.get(router.currentRoute.value, key) });
+		let mount: () => void = () => {
+			throw new Error('Review filters did not register a mount callback');
+		};
+		vi.stubGlobal('computed', computed);
+		vi.stubGlobal('ref', ref);
+		vi.stubGlobal('watch', watch);
+		vi.stubGlobal('onMounted', (callback: () => void) => {
+			mount = callback;
+		});
+		vi.stubGlobal('useRoute', () => route);
+		vi.stubGlobal('useRouter', () => router);
+		const scope = effectScope();
+
+		try {
+			const reviews = [
+				...Array.from({ length: 31 }, (_, index) =>
+					makeReview({ id: `review-${index}`, genres: ['Drama'], people: ['Ada Example'] })),
+				...Array.from({ length: 31 }, (_, index) =>
+					makeReview({ id: `rating-${index}`, kind: 'rating', genres: ['Drama'], people: ['Ada Example'] })),
+			];
+			const filters = scope.run(() => useReviewFilters(ref(reviews), 'movie'));
+			if (!filters) throw new Error('Review filter scope did not start');
+			expect(filters.selectedType.value).toBe('all');
+			expect(filters.selectedPeople.value).toEqual([]);
+			mount();
+			await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/review/movie/all/page/2'));
+			expect(filters.selectedPeople.value).toEqual(['Ada Example']);
+
+			filters.selectedGenres.value = ['Drama'];
+			await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/review/movie/all'));
+			expect(router.currentRoute.value.query).toMatchObject({ genre: ['Drama'], person: 'ada-example', sort: 'title', extra: 'keep' });
+			expect(router.currentRoute.value.hash).toBe('#results');
+
+			await router.push({ path: '/review/movie/ratings/page/2', query: router.currentRoute.value.query, hash: '#results' });
+			expect(filters.selectedType.value).toBe('rating');
+			expect(filters.requestedPage.value).toBe(2);
+			router.back();
+			await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/review/movie/all'));
+			expect(filters.selectedGenres.value).toEqual(['Drama']);
+			router.forward();
+			await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/review/movie/ratings/page/2'));
+			await nextTick();
+			expect(filters.requestedPage.value).toBe(2);
+
+			await router.push({ path: '/review/movie/all/page/99', query: { person: 'ada-example' }, hash: '#results' });
+			await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/review/movie/all/page/3'));
+			expect(router.currentRoute.value.query).toEqual({ person: 'ada-example' });
+			expect(router.currentRoute.value.hash).toBe('#results');
+		}
+		finally {
+			scope.stop();
+			vi.unstubAllGlobals();
+		}
 	});
 });

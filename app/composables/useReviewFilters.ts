@@ -1,4 +1,10 @@
 import type { ReviewKind } from '~~/shared/types/content';
+import type { LocationQuery, LocationQueryRaw, RouteLocationRaw } from 'vue-router';
+import { parseReviewListPath, reviewListPath, type ReviewCategory, type ReviewListType } from '../../shared/utils/reviewListRoutes';
+import { personFilterValue } from '../utils/personFilters';
+import { DEFAULT_PAGE_SIZE, getPageState } from './usePagination';
+
+export { REVIEW_TYPES } from '../../shared/utils/reviewListRoutes';
 
 /**
  * Structural type for a review row after `.select()` narrowing. Only the
@@ -21,16 +27,9 @@ export type FilterableReview = {
 	is_draft?: boolean;
 };
 
-export const REVIEW_TYPES = ['review', 'rating', 'all'] as const satisfies readonly (ReviewKind | 'all')[];
-type ReviewTypeFilter = typeof REVIEW_TYPES[number];
-const DEFAULT_REVIEW_TYPE = REVIEW_TYPES[0];
+const DEFAULT_REVIEW_TYPE: ReviewListType = 'review';
 
-export function parseReviewType(value: unknown): ReviewTypeFilter {
-	const first = queryValues(value)[0];
-	return REVIEW_TYPES.find(type => type === first) ?? DEFAULT_REVIEW_TYPE;
-}
-
-export function scopeReviewsByType(items: FilterableReview[], type: ReviewTypeFilter): FilterableReview[] {
+export function scopeReviewsByType(items: FilterableReview[], type: ReviewListType): FilterableReview[] {
 	if (type === 'all') return items;
 	return items.filter(item => item.kind === type);
 }
@@ -143,39 +142,45 @@ function firstQueryValue(value: unknown): string {
 	return queryValues(value)[0] ?? '';
 }
 
-function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
-	return a.length === b.length && a.every((value, index) => value === b[index]);
-}
-
-/**
- * Assign only when the value actually changed. Keeping ref identities stable
- * makes the state→URL→state round-trip terminate as a no-op instead of
- * re-rendering the (large) select lists and grid a second time per click.
- */
-function assignArray(target: Ref<string[]>, values: string[]) {
-	if (!arraysEqual(target.value, values)) {
-		target.value = values;
-	}
-}
-
-function assignScalar<T extends string>(target: Ref<T>, value: T) {
-	if (target.value !== value) {
-		target.value = value;
-	}
-}
-
-/**
- * Sync the selected tab, filters, and sort order with the URL so shared links
- * open the same view.
- */
-export function useReviewFilters(items: Ref<FilterableReview[] | null | undefined>) {
+export function useReviewFilters(items: Ref<FilterableReview[] | null | undefined>, category: ReviewCategory) {
 	const route = useRoute();
 	const router = useRouter();
+	const hydrated = ref(false);
+	const list = computed(() => parseReviewListPath(route.path));
+	const selectedType = computed(() => list.value?.type ?? DEFAULT_REVIEW_TYPE);
+	const requestedPage = computed(() => list.value?.page ?? 1);
+	const activeQuery = computed<LocationQuery>(() => hydrated.value ? route.query : {});
 
-	const selectedType = ref<ReviewTypeFilter>(DEFAULT_REVIEW_TYPE);
+	function toList(type: ReviewListType, page = 1): RouteLocationRaw {
+		const query = { ...activeQuery.value };
+		return { path: reviewListPath(category, type, page), query, hash: hydrated.value ? route.hash : '' };
+	}
+
+	function toPage(page: number): RouteLocationRaw {
+		return toList(selectedType.value, page);
+	}
+
+	function updateFilters(changes: LocationQueryRaw) {
+		const current = parseReviewListPath(route.path);
+		if (!current || current.category !== category) {
+			throw new Error(`Cannot update review filters for ${route.path}`);
+		}
+
+		const query: LocationQueryRaw = { ...route.query };
+		for (const [key, value] of Object.entries(changes)) {
+			query[key] = Array.isArray(value) && value.length === 0 ? undefined : value;
+		}
+
+		const next = { path: reviewListPath(category, current.type), query, hash: route.hash };
+		if (router.resolve(next).fullPath !== route.fullPath) void router.replace(next);
+	}
+
+	onMounted(() => {
+		hydrated.value = true;
+	});
 
 	const typeCounts = computed(() => {
-		const counts: Record<ReviewTypeFilter, number> = { review: 0, rating: 0, all: 0 };
+		const counts: Record<ReviewListType, number> = { review: 0, rating: 0, all: 0 };
 		for (const item of items.value ?? []) {
 			counts[item.kind]++;
 			counts.all++;
@@ -232,12 +237,26 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 
 	// --- Filter state ---
 
-	const selectedGenres = ref<string[]>([]);
-	const selectedYears = ref<string[]>([]);
-	const selectedPeople = ref<string[]>([]);
-	const selectedMinRating = ref('');
-	const sortBy = ref('date');
-	const filtersReady = ref(false);
+	const selectedGenres = computed({
+		get: () => queryValues(activeQuery.value.genre),
+		set: (values: string[]) => updateFilters({ genre: values }),
+	});
+	const selectedYears = computed({
+		get: () => queryValues(activeQuery.value.year),
+		set: (values: string[]) => updateFilters({ year: values }),
+	});
+	const selectedPeople = computed({
+		get: () => queryValues(activeQuery.value.person).map(value => personByFilterValue.value.get(value) ?? value),
+		set: (values: string[]) => updateFilters({ person: values.map(personFilterValue) }),
+	});
+	const selectedMinRating = computed({
+		get: () => firstQueryValue(activeQuery.value.rating),
+		set: (value: string) => updateFilters({ rating: value || undefined }),
+	});
+	const sortBy = computed({
+		get: () => firstQueryValue(activeQuery.value.sort) || 'date',
+		set: (value: string) => updateFilters({ sort: value === 'date' ? undefined : value }),
+	});
 
 	const hasActiveFilters = computed(() =>
 		selectedGenres.value.length > 0
@@ -247,59 +266,8 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	);
 
 	function clearFilters() {
-		selectedGenres.value = [];
-		selectedYears.value = [];
-		selectedPeople.value = [];
-		selectedMinRating.value = '';
-		sortBy.value = 'date';
+		updateFilters({ genre: undefined, year: undefined, person: undefined, rating: undefined, sort: undefined });
 	}
-
-	// --- URL sync ---
-
-	function applyQueryToFilters() {
-		assignScalar(selectedType, parseReviewType(route.query.type));
-		assignArray(selectedGenres, queryValues(route.query.genre));
-		assignArray(selectedYears, queryValues(route.query.year));
-		assignArray(selectedPeople, queryValues(route.query.person).map(value => personByFilterValue.value.get(value) ?? value));
-		assignScalar(selectedMinRating, firstQueryValue(route.query.rating));
-		assignScalar(sortBy, firstQueryValue(route.query.sort) || 'date');
-		filtersReady.value = true;
-	}
-
-	function replaceFilterQuery() {
-		const query = { ...route.query };
-		delete query.type;
-		delete query.genre;
-		delete query.year;
-		delete query.person;
-		delete query.rating;
-		delete query.sort;
-		delete query.page;
-
-		if (selectedType.value !== DEFAULT_REVIEW_TYPE) query.type = selectedType.value;
-		if (selectedGenres.value.length > 0) query.genre = selectedGenres.value;
-		if (selectedYears.value.length > 0) query.year = selectedYears.value;
-		if (selectedPeople.value.length > 0) query.person = selectedPeople.value.map(personFilterValue);
-		if (selectedMinRating.value) query.rating = selectedMinRating.value;
-		if (sortBy.value !== 'date') query.sort = sortBy.value;
-
-		// Skip the navigation entirely when nothing changed — router.replace is
-		// not free even for same-route query updates.
-		if (JSON.stringify(query) === JSON.stringify(route.query)) return;
-
-		router.replace({ query });
-	}
-
-	applyQueryToFilters();
-
-	watch(() => route.query, () => {
-		if (filtersReady.value) applyQueryToFilters();
-	});
-
-	watch([selectedType, selectedGenres, selectedYears, selectedPeople, selectedMinRating, sortBy], () => {
-		if (!filtersReady.value) return;
-		replaceFilterQuery();
-	});
 
 	// --- Filtered + sorted items ---
 
@@ -315,9 +283,23 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	}));
 
 	const visibleCount = computed(() => visibleIds.value.size);
+	const filteredReviews = computed(() => sortedItems.value.filter(review => visibleIds.value.has(review.id)));
+	const total = computed(() => filteredReviews.value.length);
+	const pageState = computed(() => getPageState(total.value, requestedPage.value));
+	const reviews = computed(() => filteredReviews.value.slice(
+		pageState.value.offset,
+		pageState.value.offset + DEFAULT_PAGE_SIZE,
+	));
+
+	watch([requestedPage, () => pageState.value.totalPages, hydrated], ([requested, lastPage, ready]) => {
+		if (ready && requested > lastPage) void router.replace(toPage(lastPage));
+	}, { immediate: true });
 
 	return {
 		selectedType,
+		requestedPage,
+		hydrated,
+		toList,
 		typeCounts,
 		scopedItems,
 		selectedGenres,
@@ -333,5 +315,11 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 		sortedItems,
 		visibleIds,
 		visibleCount,
+		reviews,
+		page: computed(() => pageState.value.page),
+		total,
+		totalPages: computed(() => pageState.value.totalPages),
+		pageSize: DEFAULT_PAGE_SIZE,
+		to: toPage,
 	};
 }

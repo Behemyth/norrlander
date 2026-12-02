@@ -8,6 +8,8 @@
 </template>
 
 <script setup lang="ts">
+import { reviewListPath } from '#shared/utils/reviewListRoutes';
+
 const props = defineProps<{
 	name: string;
 	category?: 'movie' | 'show';
@@ -20,9 +22,8 @@ const reviewCategory = computed(() => {
 	return route.path.startsWith('/review/show') ? 'show' : 'movie';
 });
 
-// Include ratings because the grid defaults to written reviews.
 const personLink = computed(() => ({
-	path: `/review/${reviewCategory.value}`,
-	query: { type: 'all', person: personFilterValue(props.name) },
+	path: reviewListPath(reviewCategory.value, 'all'),
+	query: { person: personFilterValue(props.name) },
 }));
 </script>

@@ -5,11 +5,10 @@
 			:description="sectionDescription"
 		/>
 
-		<UTabs
-			v-model="selectedType"
-			:items="typeTabs"
-			:content="false"
+		<UNavigationMenu
+			:items="typeLinks"
 			variant="link"
+			highlight
 			class="w-full"
 		/>
 
@@ -119,7 +118,7 @@
 					variant="outline"
 					size="sm"
 					icon="i-mdi-star-outline"
-					@click="selectedType = 'rating'"
+					:to="toList('rating')"
 				>
 					{{ $t('review.browseRatings') }}
 				</UButton>
@@ -181,17 +180,18 @@ const { data: items } = await useAsyncData(`review-grid-filter-${props.collectio
 			.select('id', 'title', 'path', 'rating', 'poster_path', 'date_published', 'season_number', 'genres', 'people', 'release_year', 'kind', 'is_draft')
 			.order('date_published', 'DESC')
 			.all();
-		return rows as unknown as FilterableReview[];
+		return rows;
 	}
 	const rows = await queryCollection('movie')
 		.select('id', 'title', 'path', 'rating', 'poster_path', 'date_published', 'genres', 'people', 'release_year', 'kind', 'is_draft')
 		.order('date_published', 'DESC')
 		.all();
-	return rows as unknown as FilterableReview[];
+	return rows;
 });
 
 const {
 	selectedType,
+	toList,
 	typeCounts,
 	scopedItems,
 	selectedGenres,
@@ -204,13 +204,14 @@ const {
 	availablePeople,
 	hasActiveFilters,
 	clearFilters,
-	sortedItems,
-	visibleIds,
 	visibleCount,
-} = useReviewFilters(items);
-
-const filteredReviews = computed(() => sortedItems.value.filter(review => visibleIds.value.has(review.id)));
-const { items: reviews, page, total, totalPages, pageSize, to } = usePagination(filteredReviews);
+	reviews,
+	page,
+	total,
+	totalPages,
+	pageSize,
+	to,
+} = useReviewFilters(items, props.collection);
 
 const ratingOptions = [
 	{ label: '★★★★', value: '8' },
@@ -230,10 +231,12 @@ const sectionDescription = computed(() => {
 		: reviews;
 });
 
-const typeTabs = computed(() => REVIEW_TYPES.map(type => ({
-	label: t(`review.tabs.${type}`),
-	value: type,
-	badge: { label: String(typeCounts.value[type]), color: 'neutral' as const, variant: 'subtle' as const },
+const typeLinks = computed(() => REVIEW_TYPES.map(type => ({
+	'label': t(`review.tabs.${type}`),
+	'to': toList(type),
+	'active': selectedType.value === type,
+	'aria-current': selectedType.value === type ? 'page' as const : undefined,
+	'badge': { label: String(typeCounts.value[type]), color: 'neutral' as const, variant: 'subtle' as const },
 })));
 
 const sortOptions = computed(() => [
