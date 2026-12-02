@@ -118,6 +118,7 @@
 		"noWrittenReviews": "No written reviews yet.",
 		"noRatings": "No ratings yet.",
 		"browseRatings": "Browse ratings",
+		"page": "Page {page}",
 		"tabs": {
 			"review": "Reviews",
 			"rating": "Ratings",

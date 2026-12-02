@@ -125,6 +125,15 @@ describe('held-back write-ups', () => {
 		expect(content).not.toHaveProperty('robots');
 	});
 
+	it('rejects review slugs reserved by the list routes after draft normalization', () => {
+		expect(() => resolve({ path: '/review/movie/all', body: empty() }, 'review/movie/all.md'))
+			.toThrow(/reserved list slug/);
+		expect(() => resolve({ path: '/review/show/_ratings', body: writeup() }, 'review/show/_ratings.md', 'show'))
+			.toThrow(/reserved list slug/);
+		expect(resolve({ path: '/review/show/ratings-history', body: writeup() }, 'review/show/ratings-history.md', 'show').kind)
+			.toBe('review');
+	});
+
 	it('preserves explicit public metadata for an underscored rating at the unprefixed path', () => {
 		const raw = '---\ntitle: Review title\ndescription: Public description\nexcerpt: Public excerpt\nseo:\n  description: Public SEO description\n---';
 		const content = resolve({

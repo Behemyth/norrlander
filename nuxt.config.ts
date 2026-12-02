@@ -1,5 +1,10 @@
+import { useNuxt } from '@nuxt/kit';
+import { resolvePreset } from 'nitropack/presets';
+import { noindexReviewMarkdownPath } from './modules/utils/reviewMarkdown';
+
 // https://nuxt.com/docs/api/nuxt-config
 export default defineNuxtConfig({
+
 	// nuxtjs/content should be loaded after 'nuxt/ui'
 	// nuxtjs/sitemap and robots should be loaded before 'nuxt/content'
 	modules: [
@@ -123,6 +128,27 @@ export default defineNuxtConfig({
 			},
 		},
 		strict: true,
+	},
+
+	hooks: {
+		'modules:before': async () => {
+			const nuxt = useNuxt();
+			const preset = process.env.NITRO_PRESET ?? nuxt.options.nitro.preset;
+			const presetInfo = preset ? await resolvePreset(preset) : undefined;
+			if (!nuxt.options.dev && (nuxt.options.nitro.static || presetInfo?._meta?.static)) {
+				nuxt.options.aiReady = { ...nuxt.options.aiReady, zeroRuntimeMarkdown: true };
+			}
+		},
+		'nitro:init': (nitro) => {
+			if (!nitro.options.static) return;
+			const noindexReviewMarkdown = new Set<string>();
+			nitro.options.prerender.ignore.push(path => noindexReviewMarkdown.has(path));
+			nitro.hooks.hook('prerender:generate', (route) => {
+				if (route.error || !route.contentType?.includes('text/html') || !route.contents) return;
+				const markdown = noindexReviewMarkdownPath(route.route, route.contents);
+				if (markdown) noindexReviewMarkdown.add(markdown);
+			});
+		},
 	},
 
 	aiReady: {

@@ -118,6 +118,7 @@
         "noWrittenReviews": "Inga skrivna recensioner ännu.",
         "noRatings": "Inga betyg ännu.",
         "browseRatings": "Bläddra bland betyg",
+        "page": "Sida {page}",
         "tabs": {
             "review": "Recensioner",
             "rating": "Betyg",

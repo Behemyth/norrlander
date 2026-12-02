@@ -47,6 +47,7 @@ async function probe(mode: 'development' | 'production'): Promise<Probe> {
 		cp(join(projectRoot, 'content.config.ts'), join(root, 'content.config.ts')),
 		cp(join(projectRoot, 'modules'), join(root, 'modules'), { recursive: true }),
 		cp(join(projectRoot, 'shared', 'types'), join(root, 'shared', 'types'), { recursive: true }),
+		cp(join(projectRoot, 'shared', 'utils'), join(root, 'shared', 'utils'), { recursive: true }),
 		writeFixture(root, 'nuxt.config.ts', `export default defineNuxtConfig({
 	modules: ['@nuxtjs/robots', '@nuxtjs/sitemap', '@nuxt/content'],
 	site: { url: 'https://example.com' },

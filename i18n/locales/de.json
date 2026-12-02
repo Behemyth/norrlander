@@ -118,6 +118,7 @@
 		"noWrittenReviews": "Noch keine geschriebenen Rezensionen.",
 		"noRatings": "Noch keine Bewertungen.",
 		"browseRatings": "Bewertungen ansehen",
+		"page": "Seite {page}",
 		"tabs": {
 			"review": "Rezensionen",
 			"rating": "Bewertungen",

@@ -118,6 +118,7 @@
 		"noWrittenReviews": "Brak napisanych recenzji.",
 		"noRatings": "Brak ocen.",
 		"browseRatings": "Przeglądaj oceny",
+		"page": "Strona {page}",
 		"tabs": {
 			"review": "Recenzje",
 			"rating": "Oceny",

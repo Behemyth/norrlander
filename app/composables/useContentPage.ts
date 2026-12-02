@@ -1,8 +1,10 @@
 import type { PageCollections } from '@nuxt/content';
+import { toValue, type MaybeRefOrGetter } from 'vue';
 
 interface ContentPageOptions<T extends keyof PageCollections> {
 	/** Optional list of fields to `.select()` — reduces payload size for pages that don't need full TMDB/body data. */
 	select?: Array<keyof PageCollections[T] & string>;
+	path?: MaybeRefOrGetter<string | undefined>;
 }
 
 /**
@@ -23,9 +25,10 @@ export const useContentPage = async <T extends keyof PageCollections>(
 ): Promise<{ page: Ref<PageCollections[T] | null> }> => {
 	const route = useRoute();
 	const { select } = options;
+	const path = computed(() => toValue(options.path) ?? route.path);
 
-	const { data: page } = await useAsyncData(`${collection}:${route.path}`, () => {
-		let query = queryCollection(collection).path(route.path);
+	const { data: page } = await useAsyncData(() => `${collection}:${path.value}`, () => {
+		let query = queryCollection(collection).path(path.value);
 		if (select && select.length > 0) {
 			query = (query as unknown as { select: (...fields: string[]) => typeof query }).select(...select);
 		}
