@@ -49,6 +49,7 @@ export type ReviewFilterSelections = {
 	years: readonly string[];
 	people: readonly string[];
 	minRating: number;
+	maxRating?: number;
 };
 
 export function buildReviewIndex(items: readonly FilterableReview[]): ReviewIndex {
@@ -92,6 +93,7 @@ export function filterReviewIds(
 		}
 
 		if (selections.minRating && item.rating < selections.minRating) continue;
+		if (selections.maxRating !== undefined && item.rating > selections.maxRating) continue;
 
 		ids.add(item.id);
 	}
@@ -140,6 +142,15 @@ export function queryValues(value: unknown): string[] {
 
 function firstQueryValue(value: unknown): string {
 	return queryValues(value)[0] ?? '';
+}
+
+function parseRatingRange(value: string): [number, number] {
+	const match = /^([1-8])(?:-([1-8]))?$/.exec(value);
+	if (!match) return [1, 8];
+
+	const min = Number(match[1]);
+	const max = match[2] ? Number(match[2]) : 8;
+	return min <= max ? [min, max] : [1, 8];
 }
 
 export function useReviewFilters(items: Ref<FilterableReview[] | null | undefined>, category: ReviewCategory) {
@@ -249,9 +260,17 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 		get: () => queryValues(activeQuery.value.person).map(value => personByFilterValue.value.get(value) ?? value),
 		set: (values: string[]) => updateFilters({ person: values.map(personFilterValue) }),
 	});
-	const selectedMinRating = computed({
-		get: () => firstQueryValue(activeQuery.value.rating),
-		set: (value: string) => updateFilters({ rating: value || undefined }),
+	const selectedRatingRange = computed({
+		get: () => parseRatingRange(firstQueryValue(activeQuery.value.rating)),
+		set: (value: number[]) => {
+			const [first = 1, second = 8] = value;
+			const min = Math.max(1, Math.min(8, Math.round(Math.min(first, second))));
+			const max = Math.max(1, Math.min(8, Math.round(Math.max(first, second))));
+			const rating = min === 1 && max === 8
+				? undefined
+				: max === 8 ? String(min) : `${min}-${max}`;
+			updateFilters({ rating });
+		},
 	});
 	const sortBy = computed({
 		get: () => firstQueryValue(activeQuery.value.sort) || 'date',
@@ -262,7 +281,8 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 		selectedGenres.value.length > 0
 		|| selectedYears.value.length > 0
 		|| selectedPeople.value.length > 0
-		|| selectedMinRating.value !== '',
+		|| selectedRatingRange.value[0] !== 1
+		|| selectedRatingRange.value[1] !== 8,
 	);
 
 	function clearFilters() {
@@ -275,11 +295,15 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	// while selecting only the matching ids for the current page.
 	const sortedItems = computed(() => sortReviews(scopedItems.value, sortBy.value, reviewIndex.value));
 
+	const hasRatingRange = computed(() =>
+		selectedRatingRange.value[0] !== 1 || selectedRatingRange.value[1] !== 8,
+	);
 	const visibleIds = computed(() => filterReviewIds(scopedItems.value, reviewIndex.value, {
 		genres: selectedGenres.value,
 		years: selectedYears.value,
 		people: selectedPeople.value,
-		minRating: Number(selectedMinRating.value) || 0,
+		minRating: hasRatingRange.value ? selectedRatingRange.value[0] : 0,
+		maxRating: hasRatingRange.value ? selectedRatingRange.value[1] : undefined,
 	}));
 
 	const visibleCount = computed(() => visibleIds.value.size);
@@ -305,7 +329,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 		selectedGenres,
 		selectedYears,
 		selectedPeople,
-		selectedMinRating,
+		selectedRatingRange,
 		sortBy,
 		availableGenres,
 		availableYears,

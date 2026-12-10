@@ -46,13 +46,96 @@
 				/>
 			</UFormField>
 
-			<UFormField :label="$t('filter.minRating')">
-				<USelect
-					v-model="selectedMinRating"
-					:items="ratingOptions"
-					:placeholder="$t('filter.any')"
-					class="w-32"
-				/>
+			<UFormField :label="$t('filter.rating')">
+				<UPopover :content="{ align: 'start' }">
+					<UButton
+						variant="outline"
+						color="neutral"
+						trailing-icon="i-mdi-chevron-down"
+						class="min-w-32 justify-between"
+					>
+						<span
+							v-if="isAnyRating(selectedRatingRange)"
+							class="truncate"
+						>{{ $t('filter.any') }}</span>
+						<span
+							v-else
+							class="inline-flex items-center gap-0.5"
+						>
+							<ReviewStarRating
+								:value="selectedRatingRange[0]"
+								:size="14"
+								compact
+								:aria-label="$t('filter.ratingStars', { stars: selectedRatingRange[0] / 2 })"
+							/>
+							<template v-if="selectedRatingRange[1] !== selectedRatingRange[0]">
+								<span v-if="selectedRatingRange[1] === 8">+</span>
+								<template v-else>
+									<span>–</span>
+									<ReviewStarRating
+										:value="selectedRatingRange[1]"
+										:size="14"
+										compact
+										:aria-label="$t('filter.ratingStars', { stars: selectedRatingRange[1] / 2 })"
+									/>
+								</template>
+							</template>
+						</span>
+					</UButton>
+
+					<template #content>
+						<div class="w-64 space-y-4 p-4">
+							<div class="relative flex min-h-6 items-center justify-center gap-1 text-sm">
+								<span v-if="isAnyRating(ratingRangeDraft)">{{ $t('filter.any') }}</span>
+								<template v-else>
+									<ReviewStarRating
+										:value="ratingRangeDraft[0]!"
+										:size="14"
+										compact
+										:aria-label="$t('filter.ratingStars', { stars: ratingRangeDraft[0]! / 2 })"
+									/>
+									<template v-if="ratingRangeDraft[1] !== ratingRangeDraft[0]">
+										<span>–</span>
+										<ReviewStarRating
+											:value="ratingRangeDraft[1]!"
+											:size="14"
+											compact
+											:aria-label="$t('filter.ratingStars', { stars: ratingRangeDraft[1]! / 2 })"
+										/>
+									</template>
+									<UButton
+										variant="ghost"
+										color="neutral"
+										size="xs"
+										icon="i-mdi-filter-off"
+										class="absolute right-0"
+										:aria-label="$t('filter.resetRating')"
+										@click="clearRatingRange"
+									/>
+								</template>
+							</div>
+							<USlider
+								v-model="ratingRangeDraft"
+								:min="1"
+								:max="8"
+								:step="1"
+								:aria-label="$t('filter.rating')"
+							/>
+							<div class="flex justify-between text-muted">
+								<ReviewStarRating
+									:value="1"
+									:size="14"
+									compact
+								/>
+								<ReviewStarRating
+									:value="8"
+									:size="14"
+									compact
+								/>
+							</div>
+						</div>
+					</template>
+				</UPopover>
 			</UFormField>
 
 			<UFormField :label="$t('filter.sortBy')">
@@ -197,7 +280,7 @@ const {
 	selectedGenres,
 	selectedYears,
 	selectedPeople,
-	selectedMinRating,
+	selectedRatingRange,
 	sortBy,
 	availableGenres,
 	availableYears,
@@ -213,16 +296,25 @@ const {
 	to,
 } = useReviewFilters(items, props.collection);
 
-const ratingOptions = [
-	{ label: '★★★★', value: '8' },
-	{ label: '★★★½', value: '7' },
-	{ label: '★★★', value: '6' },
-	{ label: '★★½', value: '5' },
-	{ label: '★★', value: '4' },
-	{ label: '★½', value: '3' },
-	{ label: '★', value: '2' },
-	{ label: '½', value: '1' },
-];
+const ratingRangeDraft = ref<number[]>([...selectedRatingRange.value]);
+watch(selectedRatingRange, (range) => {
+	ratingRangeDraft.value = [...range];
+}, { immediate: true });
+
+// Apply on every slider update instead of `@change`: reka-ui skips its commit
+// event when the max thumb is dragged onto the min thumb, so exact ratings
+// would never be applied.
+watch(ratingRangeDraft, (range) => {
+	if (String(range) !== String(selectedRatingRange.value)) selectedRatingRange.value = range;
+});
+
+function isAnyRating(range: readonly number[]) {
+	return range[0] === 1 && range[1] === 8;
+}
+
+function clearRatingRange() {
+	ratingRangeDraft.value = [1, 8];
+}
 
 const sectionDescription = computed(() => {
 	const reviews = t('review.reviewCount', typeCounts.value.review);
