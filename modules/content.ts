@@ -9,7 +9,6 @@ import { parseFrontMatter } from 'remark-mdc';
 
 import type { PhotographyImage } from '../shared/types/content';
 import type { TMDBMovie, TMDBShow, TMDBSeason, TMDBCredits } from '../shared/types/tmdb';
-import { isReservedReviewSlug } from '../shared/utils/reviewListRoutes';
 
 // See the draft rule in content.config.ts.
 export const DRAFT_ONLY_COLLECTIONS = ['blog', 'academic', 'career', 'project', 'content'];
@@ -219,12 +218,6 @@ export function resolveDraftContent(content: Record<string, unknown>, options: {
 	if (heldBack) {
 		const frontmatter = parseFrontMatter(options.source).data;
 		resolveHeldBackMetadata(content, frontmatter, writeup);
-	}
-
-	if ((options.collection === 'movie' || options.collection === 'show')
-		&& typeof content.path === 'string'
-		&& isReservedReviewSlug(content.path)) {
-		throw new Error(`[content] Review path "${content.path}" uses a reserved list slug. Rename ${options.filePath}.`);
 	}
 
 	if (DRAFT_ONLY_COLLECTIONS.includes(options.collection)) content.is_draft = heldBack;

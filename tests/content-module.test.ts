@@ -125,11 +125,13 @@ describe('held-back write-ups', () => {
 		expect(content).not.toHaveProperty('robots');
 	});
 
-	it('rejects review slugs reserved by the list routes after draft normalization', () => {
-		expect(() => resolve({ path: '/review/movie/all', body: empty() }, 'review/movie/all.md'))
-			.toThrow(/reserved list slug/);
-		expect(() => resolve({ path: '/review/show/_ratings', body: writeup() }, 'review/show/_ratings.md', 'show'))
-			.toThrow(/reserved list slug/);
+	it('allows review slugs that previously overlapped with list routes', () => {
+		expect(resolve({ path: '/review/movie/all', body: writeup() }, 'review/movie/all.md').kind)
+			.toBe('review');
+		expect(resolve({ path: '/review/movie/reviews', body: empty() }, 'review/movie/reviews.md').kind)
+			.toBe('rating');
+		expect(resolve({ path: '/review/show/ratings', body: writeup() }, 'review/show/ratings.md', 'show').kind)
+			.toBe('review');
 		expect(resolve({ path: '/review/show/ratings-history', body: writeup() }, 'review/show/ratings-history.md', 'show').kind)
 			.toBe('review');
 	});

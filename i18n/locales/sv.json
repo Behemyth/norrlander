@@ -118,8 +118,9 @@
         "noWrittenReviews": "Inga skrivna recensioner ännu.",
         "noRatings": "Inga betyg ännu.",
         "browseRatings": "Bläddra bland betyg",
+        "reviewed": "Recenserad",
         "page": "Sida {page}",
-        "tabs": {
+        "types": {
             "review": "Recensioner",
             "rating": "Betyg",
             "all": "Alla"
@@ -139,12 +140,14 @@
         "person": "Person",
         "year": "År",
         "allPeople": "Alla medverkande",
-        "minRating": "Lägsta betyg",
         "clearFilters": "Rensa filter",
         "showing": "Visar {filtered} av {total} recensioner",
         "noMatch": "Inga recensioner matchar dina filter.",
         "dateReviewed": "Recensionsdatum",
         "rating": "Betyg",
+        "ratingStars": "Betyg: {stars} av 4 stjärnor",
+        "resetRating": "Återställ betyg",
+        "type": "Typ",
         "title": "Titel",
         "releaseYear": "Premiärår",
         "announcerShowing": "Visar {count} recensioner"

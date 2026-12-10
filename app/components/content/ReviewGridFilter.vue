@@ -5,14 +5,25 @@
 			:description="sectionDescription"
 		/>
 
-		<UNavigationMenu
-			:items="typeLinks"
-			variant="link"
-			highlight
-			class="w-full"
-		/>
-
 		<div class="flex flex-wrap items-end gap-x-3 gap-y-4 border-b border-default pb-5">
+			<UFormField :label="$t('filter.type')">
+				<UFieldGroup>
+					<UButton
+						v-for="type in REVIEW_TYPES"
+						:key="type"
+						:to="toList(type)"
+						:active="selectedType === type"
+						:aria-current="selectedType === type ? 'page' : undefined"
+						color="neutral"
+						variant="outline"
+						active-variant="subtle"
+					>
+						{{ $t(`review.types.${type}`) }}
+						<span class="text-muted tabular-nums">{{ typeCounts[type] }}</span>
+					</UButton>
+				</UFieldGroup>
+			</UFormField>
+
 			<UFormField :label="$t('filter.genre')">
 				<USelectMenu
 					v-model="selectedGenres"
@@ -46,13 +57,59 @@
 				/>
 			</UFormField>
 
-			<UFormField :label="$t('filter.minRating')">
-				<USelect
-					v-model="selectedMinRating"
-					:items="ratingOptions"
-					:placeholder="$t('filter.any')"
-					class="w-32"
-				/>
+			<UFormField :label="$t('filter.rating')">
+				<UPopover :content="{ align: 'start' }">
+					<UButton
+						variant="outline"
+						color="neutral"
+						trailing-icon="i-mdi-chevron-down"
+						class="min-w-32 justify-between"
+					>
+						<ReviewRatingRange
+							:range="selectedRatingRange"
+						/>
+					</UButton>
+
+					<template #content>
+						<div class="w-64 space-y-4 p-4">
+							<div class="relative flex min-h-6 items-center justify-center gap-1 text-sm">
+								<ReviewRatingRange :range="ratingRangeDraft" />
+								<template v-if="!isFullRatingRange(ratingRangeDraft)">
+									<UButton
+										variant="ghost"
+										color="neutral"
+										size="xs"
+										icon="i-mdi-filter-off"
+										class="absolute right-0"
+										:aria-label="$t('filter.resetRating')"
+										@click="clearRatingRange"
+									/>
+								</template>
+							</div>
+							<USlider
+								v-model="ratingRangeDraft"
+								:min="RATING_MIN"
+								:max="RATING_MAX"
+								:step="1"
+								:aria-label="$t('filter.rating')"
+							/>
+							<div class="flex justify-between text-muted">
+								<ReviewStarRating
+									:value="RATING_MIN"
+									:size="14"
+									compact
+									decorative
+								/>
+								<ReviewStarRating
+									:value="RATING_MAX"
+									:size="14"
+									compact
+									decorative
+								/>
+							</div>
+						</div>
+					</template>
+				</UPopover>
 			</UFormField>
 
 			<UFormField :label="$t('filter.sortBy')">
@@ -98,6 +155,7 @@
 						:poster-path="review.poster_path ?? ''"
 						:season-number="'season_number' in review ? review.season_number : undefined"
 						:is-draft="review.is_draft"
+						:is-reviewed="review.kind === 'review'"
 					/>
 				</div>
 			</div>
@@ -163,7 +221,7 @@
 </template>
 
 <script setup lang="ts">
-import { REVIEW_TYPES, type FilterableReview } from '~/composables/useReviewFilters';
+import { isFullRatingRange, RATING_MAX, RATING_MIN, REVIEW_TYPES, type FilterableReview, type RatingRange } from '~/composables/useReviewFilters';
 
 const { t } = useI18n();
 const props = defineProps<{
@@ -197,7 +255,7 @@ const {
 	selectedGenres,
 	selectedYears,
 	selectedPeople,
-	selectedMinRating,
+	selectedRatingRange,
 	sortBy,
 	availableGenres,
 	availableYears,
@@ -213,16 +271,21 @@ const {
 	to,
 } = useReviewFilters(items, props.collection);
 
-const ratingOptions = [
-	{ label: '★★★★', value: '8' },
-	{ label: '★★★½', value: '7' },
-	{ label: '★★★', value: '6' },
-	{ label: '★★½', value: '5' },
-	{ label: '★★', value: '4' },
-	{ label: '★½', value: '3' },
-	{ label: '★', value: '2' },
-	{ label: '½', value: '1' },
-];
+const ratingRangeDraft = ref<RatingRange>([selectedRatingRange.value[0], selectedRatingRange.value[1]]);
+watch(selectedRatingRange, (range) => {
+	ratingRangeDraft.value = [range[0], range[1]];
+}, { immediate: true });
+
+// Apply on every slider update instead of `@change`: reka-ui skips its commit
+// event when the max thumb is dragged onto the min thumb, so exact ratings
+// would never be applied.
+watch(ratingRangeDraft, (range) => {
+	if (String(range) !== String(selectedRatingRange.value)) selectedRatingRange.value = range;
+});
+
+function clearRatingRange() {
+	ratingRangeDraft.value = [RATING_MIN, RATING_MAX];
+}
 
 const sectionDescription = computed(() => {
 	const reviews = t('review.reviewCount', typeCounts.value.review);
@@ -230,14 +293,6 @@ const sectionDescription = computed(() => {
 		? `${reviews} · ${t('review.ratingCount', typeCounts.value.rating)}`
 		: reviews;
 });
-
-const typeLinks = computed(() => REVIEW_TYPES.map(type => ({
-	'label': t(`review.tabs.${type}`),
-	'to': toList(type),
-	'active': selectedType.value === type,
-	'aria-current': selectedType.value === type ? 'page' as const : undefined,
-	'badge': { label: String(typeCounts.value[type]), color: 'neutral' as const, variant: 'subtle' as const },
-})));
 
 const sortOptions = computed(() => [
 	{ label: t('filter.dateReviewed'), value: 'date' },

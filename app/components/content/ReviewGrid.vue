@@ -9,6 +9,7 @@
 			:poster-path="review.poster_path ?? ''"
 			:season-number="getSeasonNumber(review)"
 			:is-draft="review.is_draft"
+			:is-reviewed="review.kind === 'review'"
 		/>
 	</div>
 </template>

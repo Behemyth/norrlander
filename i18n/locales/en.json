@@ -118,8 +118,9 @@
 		"noWrittenReviews": "No written reviews yet.",
 		"noRatings": "No ratings yet.",
 		"browseRatings": "Browse ratings",
+		"reviewed": "Reviewed",
 		"page": "Page {page}",
-		"tabs": {
+		"types": {
 			"review": "Reviews",
 			"rating": "Ratings",
 			"all": "All"
@@ -139,12 +140,14 @@
 		"person": "Person",
 		"year": "Year",
 		"allPeople": "Anyone involved",
-		"minRating": "Min Rating",
 		"clearFilters": "Clear filters",
 		"showing": "Showing {filtered} of {total} reviews",
 		"noMatch": "No reviews match your filters.",
 		"dateReviewed": "Date reviewed",
 		"rating": "Rating",
+		"ratingStars": "Rating: {stars} out of 4 stars",
+		"resetRating": "Reset rating",
+		"type": "Type",
 		"title": "Title",
 		"releaseYear": "Release year",
 		"announcerShowing": "Showing {count} reviews"

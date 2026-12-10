@@ -1,7 +1,7 @@
 <template>
 	<NuxtLink
 		:to="path"
-		class="group flex flex-col gap-2"
+		class="group @container flex flex-col gap-2"
 	>
 		<div
 			class="relative aspect-2/3 overflow-hidden rounded-sm"
@@ -44,6 +44,17 @@
 				>
 					S{{ normalizedSeasonNumber }}
 				</UBadge>
+				<UBadge
+					v-if="isReviewed"
+					color="neutral"
+					variant="subtle"
+					size="sm"
+					icon="i-mdi-text-box-outline"
+					class="ml-auto min-w-0"
+					:title="t('review.reviewed')"
+				>
+					<span class="sr-only @[11rem]:not-sr-only @[11rem]:truncate">{{ t('review.reviewed') }}</span>
+				</UBadge>
 			</div>
 		</div>
 	</NuxtLink>
@@ -51,6 +62,7 @@
 
 <script setup lang="ts">
 const img = useImage();
+const { t } = useI18n();
 
 const props = defineProps({
 	title: {
@@ -74,6 +86,10 @@ const props = defineProps({
 		default: undefined,
 	},
 	isDraft: {
+		type: Boolean,
+		default: false,
+	},
+	isReviewed: {
 		type: Boolean,
 		default: false,
 	},

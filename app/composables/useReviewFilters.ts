@@ -1,10 +1,19 @@
 import type { ReviewKind } from '~~/shared/types/content';
 import type { LocationQuery, LocationQueryRaw, RouteLocationRaw } from 'vue-router';
-import { parseReviewListPath, reviewListPath, type ReviewCategory, type ReviewListType } from '../../shared/utils/reviewListRoutes';
+import { DEFAULT_REVIEW_LIST_TYPE, parseReviewListPath, parseReviewListType, reviewListPath, type ReviewCategory, type ReviewListType } from '../../shared/utils/reviewListRoutes';
 import { personFilterValue } from '../utils/personFilters';
 import { DEFAULT_PAGE_SIZE, getPageState } from './usePagination';
 
 export { REVIEW_TYPES } from '../../shared/utils/reviewListRoutes';
+
+export const RATING_MIN = 1;
+export const RATING_MAX = 8;
+
+export type RatingRange = [number, number];
+
+export function isFullRatingRange(range: readonly number[]): boolean {
+	return range[0] === RATING_MIN && range[1] === RATING_MAX;
+}
 
 /**
  * Structural type for a review row after `.select()` narrowing. Only the
@@ -27,8 +36,6 @@ export type FilterableReview = {
 	is_draft?: boolean;
 };
 
-const DEFAULT_REVIEW_TYPE: ReviewListType = 'review';
-
 export function scopeReviewsByType(items: FilterableReview[], type: ReviewListType): FilterableReview[] {
 	if (type === 'all') return items;
 	return items.filter(item => item.kind === type);
@@ -48,7 +55,7 @@ export type ReviewFilterSelections = {
 	genres: readonly string[];
 	years: readonly string[];
 	people: readonly string[];
-	minRating: number;
+	ratingRange?: readonly [number, number];
 };
 
 export function buildReviewIndex(items: readonly FilterableReview[]): ReviewIndex {
@@ -91,7 +98,10 @@ export function filterReviewIds(
 			if (!year || !yearSet.has(String(year))) continue;
 		}
 
-		if (selections.minRating && item.rating < selections.minRating) continue;
+		if (selections.ratingRange) {
+			const [min, max] = selections.ratingRange;
+			if (item.rating < min || item.rating > max) continue;
+		}
 
 		ids.add(item.id);
 	}
@@ -142,18 +152,29 @@ function firstQueryValue(value: unknown): string {
 	return queryValues(value)[0] ?? '';
 }
 
+function parseRatingRange(value: string): RatingRange {
+	const parts = value.split('-');
+	if (parts.length > 2 || parts.some(part => !/^\d+$/.test(part))) return [RATING_MIN, RATING_MAX];
+
+	const min = Number(parts[0]);
+	const max = parts[1] ? Number(parts[1]) : RATING_MAX;
+	return min >= RATING_MIN && max <= RATING_MAX && min <= max
+		? [min, max]
+		: [RATING_MIN, RATING_MAX];
+}
+
 export function useReviewFilters(items: Ref<FilterableReview[] | null | undefined>, category: ReviewCategory) {
 	const route = useRoute();
 	const router = useRouter();
 	const hydrated = ref(false);
 	const list = computed(() => parseReviewListPath(route.path));
-	const selectedType = computed(() => list.value?.type ?? DEFAULT_REVIEW_TYPE);
-	const requestedPage = computed(() => list.value?.page ?? 1);
 	const activeQuery = computed<LocationQuery>(() => hydrated.value ? route.query : {});
+	const selectedType = computed(() => parseReviewListType(activeQuery.value.type));
+	const requestedPage = computed(() => list.value?.page ?? 1);
 
 	function toList(type: ReviewListType, page = 1): RouteLocationRaw {
-		const query = { ...activeQuery.value };
-		return { path: reviewListPath(category, type, page), query, hash: hydrated.value ? route.hash : '' };
+		const query = { ...activeQuery.value, type: type === DEFAULT_REVIEW_LIST_TYPE ? undefined : type };
+		return { path: reviewListPath(category, page), query, hash: hydrated.value ? route.hash : '' };
 	}
 
 	function toPage(page: number): RouteLocationRaw {
@@ -171,7 +192,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 			query[key] = Array.isArray(value) && value.length === 0 ? undefined : value;
 		}
 
-		const next = { path: reviewListPath(category, current.type), query, hash: route.hash };
+		const next = { path: reviewListPath(category), query, hash: route.hash };
 		if (router.resolve(next).fullPath !== route.fullPath) void router.replace(next);
 	}
 
@@ -249,9 +270,16 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 		get: () => queryValues(activeQuery.value.person).map(value => personByFilterValue.value.get(value) ?? value),
 		set: (values: string[]) => updateFilters({ person: values.map(personFilterValue) }),
 	});
-	const selectedMinRating = computed({
-		get: () => firstQueryValue(activeQuery.value.rating),
-		set: (value: string) => updateFilters({ rating: value || undefined }),
+	const selectedRatingRange = computed({
+		get: () => parseRatingRange(firstQueryValue(activeQuery.value.rating)),
+		set: (value: RatingRange) => {
+			const min = Math.min(...value);
+			const max = Math.max(...value);
+			const rating = isFullRatingRange([min, max])
+				? undefined
+				: max === RATING_MAX ? String(min) : `${min}-${max}`;
+			updateFilters({ rating });
+		},
 	});
 	const sortBy = computed({
 		get: () => firstQueryValue(activeQuery.value.sort) || 'date',
@@ -259,14 +287,15 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	});
 
 	const hasActiveFilters = computed(() =>
-		selectedGenres.value.length > 0
+		selectedType.value !== DEFAULT_REVIEW_LIST_TYPE
+		|| selectedGenres.value.length > 0
 		|| selectedYears.value.length > 0
 		|| selectedPeople.value.length > 0
-		|| selectedMinRating.value !== '',
+		|| !isFullRatingRange(selectedRatingRange.value),
 	);
 
 	function clearFilters() {
-		updateFilters({ genre: undefined, year: undefined, person: undefined, rating: undefined, sort: undefined });
+		updateFilters({ type: undefined, genre: undefined, year: undefined, person: undefined, rating: undefined, sort: undefined });
 	}
 
 	// --- Filtered + sorted items ---
@@ -275,11 +304,12 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	// while selecting only the matching ids for the current page.
 	const sortedItems = computed(() => sortReviews(scopedItems.value, sortBy.value, reviewIndex.value));
 
+	const hasRatingRange = computed(() => !isFullRatingRange(selectedRatingRange.value));
 	const visibleIds = computed(() => filterReviewIds(scopedItems.value, reviewIndex.value, {
 		genres: selectedGenres.value,
 		years: selectedYears.value,
 		people: selectedPeople.value,
-		minRating: Number(selectedMinRating.value) || 0,
+		ratingRange: hasRatingRange.value ? selectedRatingRange.value : undefined,
 	}));
 
 	const visibleCount = computed(() => visibleIds.value.size);
@@ -305,7 +335,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 		selectedGenres,
 		selectedYears,
 		selectedPeople,
-		selectedMinRating,
+		selectedRatingRange,
 		sortBy,
 		availableGenres,
 		availableYears,

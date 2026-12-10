@@ -118,8 +118,9 @@
 		"noWrittenReviews": "Brak napisanych recenzji.",
 		"noRatings": "Brak ocen.",
 		"browseRatings": "Przeglądaj oceny",
+		"reviewed": "Zrecenzowane",
 		"page": "Strona {page}",
-		"tabs": {
+		"types": {
 			"review": "Recenzje",
 			"rating": "Oceny",
 			"all": "Wszystkie"
@@ -139,12 +140,14 @@
 		"person": "Osoba",
 		"year": "Rok",
 		"allPeople": "Każda osoba zaangażowana",
-		"minRating": "Min. ocena",
 		"clearFilters": "Wyczyść filtry",
 		"showing": "Wyświetlanie {filtered} z {total} recenzji",
 		"noMatch": "Żadna recenzja nie pasuje do filtrów.",
 		"dateReviewed": "Data recenzji",
 		"rating": "Ocena",
+		"ratingStars": "Ocena: {stars} na 4 gwiazdki",
+		"resetRating": "Resetuj ocenę",
+		"type": "Typ",
 		"title": "Tytuł",
 		"releaseYear": "Rok premiery",
 		"announcerShowing": "Wyświetlanie {count} recenzji"

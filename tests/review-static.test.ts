@@ -162,7 +162,7 @@ describe('static review lists', () => {
 		}
 	});
 
-	it('crawls every view and later page with its posters and correct SEO', async () => {
+	it('crawls the combined review list and later pages with its posters and correct SEO', async () => {
 		const sitemap = await output('sitemap.xml');
 		const robots = await output('robots.txt');
 		const generatedImages = await readdir(join(fixture!, '.output', 'public', '_ipx'), { recursive: true });
@@ -171,38 +171,40 @@ describe('static review lists', () => {
 			const base = `review/${category}`;
 			const html = await output(`${base}.html`);
 			const links = elements(html, 'a').map(node => node.attributes.href);
-			expect(links).toContain(`/${base}/ratings`);
-			expect(links).toContain(`/${base}/all`);
+			expect(links).toContain(`/${base}?type=review`);
+			expect(links).toContain(`/${base}?type=rating`);
 			expect(links).toContain(`/${base}/page/2`);
 			expect(await exists(`${base}.md`)).toBe(true);
 			expect(elements(html, 'link').some(node => node.attributes.type === 'text/markdown')).toBe(true);
 			expect(sitemap).toContain(`<loc>https://norrlander.com/${base}</loc>`);
 			expect(sitemap).toContain(`<loc>https://norrlander.com/${base}/written-00</loc>`);
 
-			for (const [view, kind] of [['page/2', 'written'], ['ratings/page/2', 'rating']] as const) {
-				const path = `${base}/${view}`;
-				const laterHtml = await output(`${path}.html`);
-				const laterLinks = elements(laterHtml, 'a').map(node => node.attributes.href);
-				expect(laterLinks).toContain(`/${base}/${kind}-00`);
-				expect(laterHtml).toContain(`${category}-${kind}-later.png`);
+			const laterPath = `${base}/page/2`;
+			const laterHtml = await output(`${laterPath}.html`);
+			const lastHtml = await output(`${base}/page/3.html`);
+			const laterLinks = elements(laterHtml, 'a').map(node => node.attributes.href);
+			expect(laterLinks).toContain(`/${base}/page/3`);
+			expect(elements(lastHtml, 'a').map(node => node.attributes.href)).toContain(`/${base}/rating-00`);
+			expect(elements(lastHtml, 'a').map(node => node.attributes.href)).toContain(`/${base}/written-00`);
+			for (const kind of ['written', 'rating']) {
+				expect(lastHtml).toContain(`${category}-${kind}-later.png`);
 				const imageFiles = generatedImages.filter(file => file.endsWith(`${category}-${kind}-later.png`));
 				expect(imageFiles.length).toBeGreaterThan(1);
 				expect(imageFiles.some(file => file.includes('blur_2'))).toBe(true);
-				expect(elements(laterHtml, 'meta').some(node =>
-					node.attributes.name === 'robots' && node.attributes.content === 'noindex, follow')).toBe(true);
-				expect(elements(laterHtml, 'link').some(node =>
-					node.attributes.rel === 'canonical' && node.attributes.href === `https://norrlander.com/${path}`)).toBe(true);
-				expect(elements(laterHtml, 'link').some(node => node.attributes.type === 'text/markdown')).toBe(false);
-				expect(await exists(`${path}.md`)).toBe(false);
-				expect(sitemap).not.toContain(`https://norrlander.com/${path}`);
 			}
 
-			expect(await exists(`${base}/all.html`)).toBe(true);
-			expect(await exists(`${base}/ratings.html`)).toBe(true);
-			expect(await exists(`${base}/all/page/2.html`)).toBe(true);
-			const allPage = await output(`${base}/all/page/2.html`);
-			expect(elements(allPage, 'a').some(node => node.attributes.href === `/${base}/all/page/3`)).toBe(true);
-			expect(await exists(`${base}/all/page/3.html`)).toBe(true);
+			expect(elements(laterHtml, 'meta').some(node =>
+				node.attributes.name === 'robots' && node.attributes.content === 'noindex, follow')).toBe(true);
+			expect(elements(laterHtml, 'link').some(node =>
+				node.attributes.rel === 'canonical' && node.attributes.href === `https://norrlander.com/${laterPath}`)).toBe(true);
+			expect(elements(laterHtml, 'link').some(node => node.attributes.type === 'text/markdown')).toBe(false);
+			expect(await exists(`${laterPath}.md`)).toBe(false);
+			expect(sitemap).not.toContain(`https://norrlander.com/${laterPath}`);
+
+			expect(await exists(`${base}/reviews.html`)).toBe(false);
+			expect(await exists(`${base}/ratings.html`)).toBe(false);
+			expect(await exists(`${base}/page/2.html`)).toBe(true);
+			expect(await exists(`${base}/page/3.html`)).toBe(true);
 			expect(await exists(`${base}/written-00.md`)).toBe(true);
 			expect(await exists(`${base}/rating-00.md`)).toBe(false);
 		}
