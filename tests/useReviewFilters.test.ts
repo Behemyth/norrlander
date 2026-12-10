@@ -33,7 +33,6 @@ function visibleIds(selections: Partial<Parameters<typeof filterReviewIds>[2]>) 
 		genres: [],
 		years: [],
 		people: [],
-		minRating: 0,
 		...selections,
 	});
 }
@@ -55,7 +54,7 @@ describe('filterReviewIds', () => {
 
 	it('filters by year and minimum rating', () => {
 		expect(visibleIds({ years: ['2018', '2013'] })).toEqual(new Set(['hereditary', 'her']));
-		expect(visibleIds({ minRating: 7 })).toEqual(new Set(['beau', 'hereditary']));
+		expect(visibleIds({ ratingRange: [7, 8] })).toEqual(new Set(['beau', 'hereditary']));
 	});
 
 	it('returns an empty set for an unknown person', () => {

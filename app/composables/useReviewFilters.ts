@@ -6,6 +6,15 @@ import { DEFAULT_PAGE_SIZE, getPageState } from './usePagination';
 
 export { REVIEW_TYPES } from '../../shared/utils/reviewListRoutes';
 
+export const RATING_MIN = 1;
+export const RATING_MAX = 8;
+
+export type RatingRange = [number, number];
+
+export function isFullRatingRange(range: readonly number[]): boolean {
+	return range[0] === RATING_MIN && range[1] === RATING_MAX;
+}
+
 /**
  * Structural type for a review row after `.select()` narrowing. Only the
  * scalar fields used by the filter UI — `genres`, `people` and `release_year`
@@ -48,8 +57,7 @@ export type ReviewFilterSelections = {
 	genres: readonly string[];
 	years: readonly string[];
 	people: readonly string[];
-	minRating: number;
-	maxRating?: number;
+	ratingRange?: readonly [number, number];
 };
 
 export function buildReviewIndex(items: readonly FilterableReview[]): ReviewIndex {
@@ -92,8 +100,10 @@ export function filterReviewIds(
 			if (!year || !yearSet.has(String(year))) continue;
 		}
 
-		if (selections.minRating && item.rating < selections.minRating) continue;
-		if (selections.maxRating !== undefined && item.rating > selections.maxRating) continue;
+		if (selections.ratingRange) {
+			const [min, max] = selections.ratingRange;
+			if (item.rating < min || item.rating > max) continue;
+		}
 
 		ids.add(item.id);
 	}
@@ -144,13 +154,15 @@ function firstQueryValue(value: unknown): string {
 	return queryValues(value)[0] ?? '';
 }
 
-function parseRatingRange(value: string): [number, number] {
-	const match = /^([1-8])(?:-([1-8]))?$/.exec(value);
-	if (!match) return [1, 8];
+function parseRatingRange(value: string): RatingRange {
+	const parts = value.split('-');
+	if (parts.length > 2 || parts.some(part => !/^\d+$/.test(part))) return [RATING_MIN, RATING_MAX];
 
-	const min = Number(match[1]);
-	const max = match[2] ? Number(match[2]) : 8;
-	return min <= max ? [min, max] : [1, 8];
+	const min = Number(parts[0]);
+	const max = parts[1] ? Number(parts[1]) : RATING_MAX;
+	return min >= RATING_MIN && max <= RATING_MAX && min <= max
+		? [min, max]
+		: [RATING_MIN, RATING_MAX];
 }
 
 export function useReviewFilters(items: Ref<FilterableReview[] | null | undefined>, category: ReviewCategory) {
@@ -262,13 +274,12 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	});
 	const selectedRatingRange = computed({
 		get: () => parseRatingRange(firstQueryValue(activeQuery.value.rating)),
-		set: (value: number[]) => {
-			const [first = 1, second = 8] = value;
-			const min = Math.max(1, Math.min(8, Math.round(Math.min(first, second))));
-			const max = Math.max(1, Math.min(8, Math.round(Math.max(first, second))));
-			const rating = min === 1 && max === 8
+		set: (value: RatingRange) => {
+			const min = Math.min(...value);
+			const max = Math.max(...value);
+			const rating = isFullRatingRange([min, max])
 				? undefined
-				: max === 8 ? String(min) : `${min}-${max}`;
+				: max === RATING_MAX ? String(min) : `${min}-${max}`;
 			updateFilters({ rating });
 		},
 	});
@@ -281,8 +292,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 		selectedGenres.value.length > 0
 		|| selectedYears.value.length > 0
 		|| selectedPeople.value.length > 0
-		|| selectedRatingRange.value[0] !== 1
-		|| selectedRatingRange.value[1] !== 8,
+		|| !isFullRatingRange(selectedRatingRange.value),
 	);
 
 	function clearFilters() {
@@ -295,15 +305,12 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	// while selecting only the matching ids for the current page.
 	const sortedItems = computed(() => sortReviews(scopedItems.value, sortBy.value, reviewIndex.value));
 
-	const hasRatingRange = computed(() =>
-		selectedRatingRange.value[0] !== 1 || selectedRatingRange.value[1] !== 8,
-	);
+	const hasRatingRange = computed(() => !isFullRatingRange(selectedRatingRange.value));
 	const visibleIds = computed(() => filterReviewIds(scopedItems.value, reviewIndex.value, {
 		genres: selectedGenres.value,
 		years: selectedYears.value,
 		people: selectedPeople.value,
-		minRating: hasRatingRange.value ? selectedRatingRange.value[0] : 0,
-		maxRating: hasRatingRange.value ? selectedRatingRange.value[1] : undefined,
+		ratingRange: hasRatingRange.value ? selectedRatingRange.value : undefined,
 	}));
 
 	const visibleCount = computed(() => visibleIds.value.size);

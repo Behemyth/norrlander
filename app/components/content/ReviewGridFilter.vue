@@ -54,55 +54,16 @@
 						trailing-icon="i-mdi-chevron-down"
 						class="min-w-32 justify-between"
 					>
-						<span
-							v-if="isAnyRating(selectedRatingRange)"
-							class="truncate"
-						>{{ $t('filter.any') }}</span>
-						<span
-							v-else
-							class="inline-flex items-center gap-0.5"
-						>
-							<ReviewStarRating
-								:value="selectedRatingRange[0]"
-								:size="14"
-								compact
-								:aria-label="$t('filter.ratingStars', { stars: selectedRatingRange[0] / 2 })"
-							/>
-							<template v-if="selectedRatingRange[1] !== selectedRatingRange[0]">
-								<span v-if="selectedRatingRange[1] === 8">+</span>
-								<template v-else>
-									<span>–</span>
-									<ReviewStarRating
-										:value="selectedRatingRange[1]"
-										:size="14"
-										compact
-										:aria-label="$t('filter.ratingStars', { stars: selectedRatingRange[1] / 2 })"
-									/>
-								</template>
-							</template>
-						</span>
+						<ReviewRatingRange
+							:range="selectedRatingRange"
+						/>
 					</UButton>
 
 					<template #content>
 						<div class="w-64 space-y-4 p-4">
 							<div class="relative flex min-h-6 items-center justify-center gap-1 text-sm">
-								<span v-if="isAnyRating(ratingRangeDraft)">{{ $t('filter.any') }}</span>
-								<template v-else>
-									<ReviewStarRating
-										:value="ratingRangeDraft[0]!"
-										:size="14"
-										compact
-										:aria-label="$t('filter.ratingStars', { stars: ratingRangeDraft[0]! / 2 })"
-									/>
-									<template v-if="ratingRangeDraft[1] !== ratingRangeDraft[0]">
-										<span>–</span>
-										<ReviewStarRating
-											:value="ratingRangeDraft[1]!"
-											:size="14"
-											compact
-											:aria-label="$t('filter.ratingStars', { stars: ratingRangeDraft[1]! / 2 })"
-										/>
-									</template>
+								<ReviewRatingRange :range="ratingRangeDraft" />
+								<template v-if="!isFullRatingRange(ratingRangeDraft)">
 									<UButton
 										variant="ghost"
 										color="neutral"
@@ -116,21 +77,23 @@
 							</div>
 							<USlider
 								v-model="ratingRangeDraft"
-								:min="1"
-								:max="8"
+								:min="RATING_MIN"
+								:max="RATING_MAX"
 								:step="1"
 								:aria-label="$t('filter.rating')"
 							/>
 							<div class="flex justify-between text-muted">
 								<ReviewStarRating
-									:value="1"
+									:value="RATING_MIN"
 									:size="14"
 									compact
+									decorative
 								/>
 								<ReviewStarRating
-									:value="8"
+									:value="RATING_MAX"
 									:size="14"
 									compact
+									decorative
 								/>
 							</div>
 						</div>
@@ -246,7 +209,7 @@
 </template>
 
 <script setup lang="ts">
-import { REVIEW_TYPES, type FilterableReview } from '~/composables/useReviewFilters';
+import { isFullRatingRange, RATING_MAX, RATING_MIN, REVIEW_TYPES, type FilterableReview, type RatingRange } from '~/composables/useReviewFilters';
 
 const { t } = useI18n();
 const props = defineProps<{
@@ -296,9 +259,9 @@ const {
 	to,
 } = useReviewFilters(items, props.collection);
 
-const ratingRangeDraft = ref<number[]>([...selectedRatingRange.value]);
+const ratingRangeDraft = ref<RatingRange>([selectedRatingRange.value[0], selectedRatingRange.value[1]]);
 watch(selectedRatingRange, (range) => {
-	ratingRangeDraft.value = [...range];
+	ratingRangeDraft.value = [range[0], range[1]];
 }, { immediate: true });
 
 // Apply on every slider update instead of `@change`: reka-ui skips its commit
@@ -308,12 +271,8 @@ watch(ratingRangeDraft, (range) => {
 	if (String(range) !== String(selectedRatingRange.value)) selectedRatingRange.value = range;
 });
 
-function isAnyRating(range: readonly number[]) {
-	return range[0] === 1 && range[1] === 8;
-}
-
 function clearRatingRange() {
-	ratingRangeDraft.value = [1, 8];
+	ratingRangeDraft.value = [RATING_MIN, RATING_MAX];
 }
 
 const sectionDescription = computed(() => {

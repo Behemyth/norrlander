@@ -2,9 +2,9 @@
 	<span
 		v-if="compact"
 		class="inline-flex shrink-0 items-center"
-		:role="ariaLabel ? 'img' : undefined"
-		:aria-label="ariaLabel"
-		:aria-hidden="ariaLabel ? undefined : 'true'"
+		:role="decorative ? undefined : 'img'"
+		:aria-label="decorative ? undefined : t('filter.ratingStars', { stars: value / 2 })"
+		:aria-hidden="decorative ? 'true' : undefined"
 	>
 		<UIcon
 			v-for="n in Math.floor(value / 2)"
@@ -45,14 +45,17 @@
 </template>
 
 <script setup lang="ts">
+const { t } = useI18n();
+
 const props = withDefaults(defineProps<{
 	value?: number;
-	size: number;
+	size: 14 | 24;
 	compact?: boolean;
-	ariaLabel?: string;
+	decorative?: boolean;
 }>(), {
 	value: 0,
 	compact: false,
+	decorative: false,
 });
 
 const ratingUi = computed(() => ({
