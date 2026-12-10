@@ -23,7 +23,7 @@ const reviewCategory = computed(() => {
 });
 
 const personLink = computed(() => ({
-	path: reviewListPath(reviewCategory.value, 'all'),
+	path: reviewListPath(reviewCategory.value),
 	query: { person: personFilterValue(props.name) },
 }));
 </script>

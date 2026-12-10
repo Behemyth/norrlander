@@ -118,8 +118,9 @@
         "noWrittenReviews": "Inga skrivna recensioner ännu.",
         "noRatings": "Inga betyg ännu.",
         "browseRatings": "Bläddra bland betyg",
+        "reviewed": "Recenserad",
         "page": "Sida {page}",
-        "tabs": {
+        "types": {
             "review": "Recensioner",
             "rating": "Betyg",
             "all": "Alla"
@@ -146,6 +147,7 @@
         "rating": "Betyg",
         "ratingStars": "Betyg: {stars} av 4 stjärnor",
         "resetRating": "Återställ betyg",
+        "type": "Typ",
         "title": "Titel",
         "releaseYear": "Premiärår",
         "announcerShowing": "Visar {count} recensioner"

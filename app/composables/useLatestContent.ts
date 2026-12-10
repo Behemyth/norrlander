@@ -33,7 +33,7 @@ export const useLatestReviews = (limit: number, { collection, kind, published = 
 	useAsyncData(`review-latest-${limit}-${collection ?? 'all'}-${kind ?? 'any'}-${published}`, async () => {
 		const movieQuery = (n: number) => {
 			const base = queryCollection('movie')
-				.select('id', 'title', 'path', 'rating', 'date_published', 'poster_path', 'backdrop_path', 'description', 'is_draft')
+				.select('id', 'title', 'path', 'rating', 'date_published', 'poster_path', 'backdrop_path', 'description', 'kind', 'is_draft')
 				.order('date_published', 'DESC')
 				.limit(n);
 			return filterContentQuery(base, { published, kind });
@@ -41,7 +41,7 @@ export const useLatestReviews = (limit: number, { collection, kind, published = 
 
 		const showQuery = (n: number) => {
 			const base = queryCollection('show')
-				.select('id', 'title', 'path', 'rating', 'date_published', 'poster_path', 'backdrop_path', 'season_number', 'description', 'is_draft')
+				.select('id', 'title', 'path', 'rating', 'date_published', 'poster_path', 'backdrop_path', 'season_number', 'description', 'kind', 'is_draft')
 				.order('date_published', 'DESC')
 				.limit(n);
 			return filterContentQuery(base, { published, kind });

@@ -118,8 +118,9 @@
 		"noWrittenReviews": "No written reviews yet.",
 		"noRatings": "No ratings yet.",
 		"browseRatings": "Browse ratings",
+		"reviewed": "Reviewed",
 		"page": "Page {page}",
-		"tabs": {
+		"types": {
 			"review": "Reviews",
 			"rating": "Ratings",
 			"all": "All"
@@ -146,6 +147,7 @@
 		"rating": "Rating",
 		"ratingStars": "Rating: {stars} out of 4 stars",
 		"resetRating": "Reset rating",
+		"type": "Type",
 		"title": "Title",
 		"releaseYear": "Release year",
 		"announcerShowing": "Showing {count} reviews"

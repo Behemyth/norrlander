@@ -5,14 +5,25 @@
 			:description="sectionDescription"
 		/>
 
-		<UNavigationMenu
-			:items="typeLinks"
-			variant="link"
-			highlight
-			class="w-full"
-		/>
-
 		<div class="flex flex-wrap items-end gap-x-3 gap-y-4 border-b border-default pb-5">
+			<UFormField :label="$t('filter.type')">
+				<UFieldGroup>
+					<UButton
+						v-for="type in REVIEW_TYPES"
+						:key="type"
+						:to="toList(type)"
+						:active="selectedType === type"
+						:aria-current="selectedType === type ? 'page' : undefined"
+						color="neutral"
+						variant="outline"
+						active-variant="subtle"
+					>
+						{{ $t(`review.types.${type}`) }}
+						<span class="text-muted tabular-nums">{{ typeCounts[type] }}</span>
+					</UButton>
+				</UFieldGroup>
+			</UFormField>
+
 			<UFormField :label="$t('filter.genre')">
 				<USelectMenu
 					v-model="selectedGenres"
@@ -144,6 +155,7 @@
 						:poster-path="review.poster_path ?? ''"
 						:season-number="'season_number' in review ? review.season_number : undefined"
 						:is-draft="review.is_draft"
+						:is-reviewed="review.kind === 'review'"
 					/>
 				</div>
 			</div>
@@ -281,14 +293,6 @@ const sectionDescription = computed(() => {
 		? `${reviews} · ${t('review.ratingCount', typeCounts.value.rating)}`
 		: reviews;
 });
-
-const typeLinks = computed(() => REVIEW_TYPES.map(type => ({
-	'label': t(`review.tabs.${type}`),
-	'to': toList(type),
-	'active': selectedType.value === type,
-	'aria-current': selectedType.value === type ? 'page' as const : undefined,
-	'badge': { label: String(typeCounts.value[type]), color: 'neutral' as const, variant: 'subtle' as const },
-})));
 
 const sortOptions = computed(() => [
 	{ label: t('filter.dateReviewed'), value: 'date' },

@@ -118,8 +118,9 @@
 		"noWrittenReviews": "Noch keine geschriebenen Rezensionen.",
 		"noRatings": "Noch keine Bewertungen.",
 		"browseRatings": "Bewertungen ansehen",
+		"reviewed": "Rezensiert",
 		"page": "Seite {page}",
-		"tabs": {
+		"types": {
 			"review": "Rezensionen",
 			"rating": "Bewertungen",
 			"all": "Alle"
@@ -146,6 +147,7 @@
 		"rating": "Bewertung",
 		"ratingStars": "Bewertung: {stars} von 4 Sternen",
 		"resetRating": "Bewertung zurücksetzen",
+		"type": "Typ",
 		"title": "Titel",
 		"releaseYear": "Erscheinungsjahr",
 		"announcerShowing": "{count} Rezensionen werden angezeigt"

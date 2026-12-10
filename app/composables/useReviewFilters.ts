@@ -1,6 +1,6 @@
 import type { ReviewKind } from '~~/shared/types/content';
 import type { LocationQuery, LocationQueryRaw, RouteLocationRaw } from 'vue-router';
-import { parseReviewListPath, reviewListPath, type ReviewCategory, type ReviewListType } from '../../shared/utils/reviewListRoutes';
+import { DEFAULT_REVIEW_LIST_TYPE, parseReviewListPath, parseReviewListType, reviewListPath, type ReviewCategory, type ReviewListType } from '../../shared/utils/reviewListRoutes';
 import { personFilterValue } from '../utils/personFilters';
 import { DEFAULT_PAGE_SIZE, getPageState } from './usePagination';
 
@@ -35,8 +35,6 @@ export type FilterableReview = {
 	kind: ReviewKind;
 	is_draft?: boolean;
 };
-
-const DEFAULT_REVIEW_TYPE: ReviewListType = 'review';
 
 export function scopeReviewsByType(items: FilterableReview[], type: ReviewListType): FilterableReview[] {
 	if (type === 'all') return items;
@@ -170,13 +168,13 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	const router = useRouter();
 	const hydrated = ref(false);
 	const list = computed(() => parseReviewListPath(route.path));
-	const selectedType = computed(() => list.value?.type ?? DEFAULT_REVIEW_TYPE);
-	const requestedPage = computed(() => list.value?.page ?? 1);
 	const activeQuery = computed<LocationQuery>(() => hydrated.value ? route.query : {});
+	const selectedType = computed(() => parseReviewListType(activeQuery.value.type));
+	const requestedPage = computed(() => list.value?.page ?? 1);
 
 	function toList(type: ReviewListType, page = 1): RouteLocationRaw {
-		const query = { ...activeQuery.value };
-		return { path: reviewListPath(category, type, page), query, hash: hydrated.value ? route.hash : '' };
+		const query = { ...activeQuery.value, type: type === DEFAULT_REVIEW_LIST_TYPE ? undefined : type };
+		return { path: reviewListPath(category, page), query, hash: hydrated.value ? route.hash : '' };
 	}
 
 	function toPage(page: number): RouteLocationRaw {
@@ -194,7 +192,7 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 			query[key] = Array.isArray(value) && value.length === 0 ? undefined : value;
 		}
 
-		const next = { path: reviewListPath(category, current.type), query, hash: route.hash };
+		const next = { path: reviewListPath(category), query, hash: route.hash };
 		if (router.resolve(next).fullPath !== route.fullPath) void router.replace(next);
 	}
 
@@ -289,14 +287,15 @@ export function useReviewFilters(items: Ref<FilterableReview[] | null | undefine
 	});
 
 	const hasActiveFilters = computed(() =>
-		selectedGenres.value.length > 0
+		selectedType.value !== DEFAULT_REVIEW_LIST_TYPE
+		|| selectedGenres.value.length > 0
 		|| selectedYears.value.length > 0
 		|| selectedPeople.value.length > 0
 		|| !isFullRatingRange(selectedRatingRange.value),
 	);
 
 	function clearFilters() {
-		updateFilters({ genre: undefined, year: undefined, person: undefined, rating: undefined, sort: undefined });
+		updateFilters({ type: undefined, genre: undefined, year: undefined, person: undefined, rating: undefined, sort: undefined });
 	}
 
 	// --- Filtered + sorted items ---
